@@ -1,0 +1,113 @@
+{
+  "expo": {
+    "name": "えのきろく",
+    "slug": "kodomo-no-e",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "kodomonoe",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "jp.kodomonoe.app",
+      "supportsTablet": false,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "ja",
+        "CFBundleAllowMixedLocalizations": true
+      },
+      "privacyManifests": {
+        "NSPrivacyTracking": false,
+        "NSPrivacyCollectedDataTypes": [],
+        "NSPrivacyAccessedAPITypes": [
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults", "NSPrivacyAccessedAPITypeReasons": ["CA92.1"] },
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryFileTimestamp", "NSPrivacyAccessedAPITypeReasons": ["C617.1"] },
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryDiskSpace", "NSPrivacyAccessedAPITypeReasons": ["E174.1"] },
+          { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategorySystemBootTime", "NSPrivacyAccessedAPITypeReasons": ["35F9.1"] }
+        ]
+      }
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFBF3",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      [
+        "expo-widgets",
+        {
+          "groupIdentifier": "group.jp.kodomonoe.app",
+          "widgets": [
+            {
+              "name": "ArtWidget",
+              "displayName": "きょうの作品",
+              "description": "子どもの作品を毎日入れ替えて飾ります。〇年前の今日の作品も届きます",
+              "ios": {
+                "supportedFamilies": ["systemSmall", "systemMedium", "systemLarge", "accessoryRectangular", "accessoryInline"]
+              }
+            }
+          ]
+        }
+      ],
+      ["expo-notifications", {}],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": false,
+          "cameraPermission": "子どもの絵や工作を撮影して、作品として残すためにカメラを使います。",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "作品画像を写真に保存するために使用します",
+          "savePhotosPermission": "作品や月のまとめ画像を写真に保存するために使用します"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "作品について話すお子さまの声を録音して、作品と一緒に残すためにマイクを使います。",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      "expo-sharing",
+      "@react-native-community/datetimepicker",
+      "expo-asset",
+      "expo-document-picker"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "platforms": ["ios", "web"],
+    "owner": "tatsunaris-team",
+    "extra": {
+      "router": {},
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "ExpoWidgetsTarget",
+                  "bundleIdentifier": "jp.kodomonoe.app.ExpoWidgetsTarget",
+                  "entitlements": {
+                    "com.apple.security.application-groups": ["group.jp.kodomonoe.app"]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

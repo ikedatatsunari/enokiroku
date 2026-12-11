@@ -1,0 +1,131 @@
+import { Directory, File, Paths } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import * as ImagePicker from 'expo-image-picker';
+
+import { canScan, scanArtworks } from '../../modules/art-scan';
+import { APP_GROUP } from './config';
+import { exifDate } from './dates';
+
+export type Picked = { uri: string; date?: string };
+
+/** 書類スキャンで紙の絵を何枚でも続けて取り込む（四隅を自動補正） */
+export async function scanPhotos(): Promise<Picked[]> {
+  if (!canScan()) return [];
+  const uris = await scanArtworks();
+  return uris.map((uri) => ({ uri }));
+}
+
+export { canScan };
+
+/** 写真から選ぶ（複数可）。撮影日を EXIF から読んで、描いた日の初期値にする */
+export async function pickPhotos(): Promise<Picked[]> {
+  const res = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    allowsMultipleSelection: true,
+    selectionLimit: 30,
+    orderedSelection: true,
+    exif: true,
+    quality: 0.9,
+  });
+  if (res.canceled || !res.assets?.length) return [];
+  return res.assets.map((a) => ({
+    uri: a.uri,
+    date: exifDate(a.exif?.DateTimeOriginal ?? a.exif?.DateTimeDigitized ?? a.exif?.DateTime),
+  }));
+}
+
+/** カメラで撮る（工作など立体物向け）。許可がなければ空 */
+export async function takePhoto(): Promise<Picked[]> {
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  if (!perm.granted) return [];
+  const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
+  if (res.canceled || !res.assets?.[0]) return [];
+  return [{ uri: res.assets[0].uri }];
+}
+
+function dir(name: string): Directory {
+  const d = new Directory(Paths.document, name);
+  if (!d.exists) d.create({ intermediates: true });
+  return d;
+}
+
+/** ウィジェットから読める App Group 内のフォルダ。取れなければ null */
+function widgetDir(): Directory | null {
+  try {
+    const container = Paths.appleSharedContainers?.[APP_GROUP];
+    if (!container) return null;
+    const d = new Directory(container, 'widget');
+    if (!d.exists) d.create({ intermediates: true });
+    return d;
+  } catch {
+    return null;
+  }
+}
+
+async function resize(uri: string, longSide: number, compress: number, w?: number, h?: number) {
+  const ctx = ImageManipulator.manipulate(uri);
+  const landscape = (w ?? 1) >= (h ?? 0);
+  if (w && h) {
+    if (Math.max(w, h) > longSide) ctx.resize(landscape ? { width: longSide } : { height: longSide });
+  } else {
+    ctx.resize({ width: longSide });
+  }
+  const ref = await ctx.renderAsync();
+  const out = await ref.saveAsync({ format: SaveFormat.JPEG, compress });
+  return out;
+}
+
+/**
+ * 取り込んだ画像を3サイズで保存する。
+ * 本体1600px（拡大して見る用）、一覧480px、ウィジェット360px（大きいとウィジェットが真っ白になる）。
+ */
+export async function storeArtwork(id: string, uri: string) {
+  // まず原寸を読んで向きと大きさを確定させる
+  const probe = await (await ImageManipulator.manipulate(uri).renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
+  const w = probe.width;
+  const h = probe.height;
+  const big = await resize(probe.uri, 1600, 0.86, w, h);
+  const thumb = await resize(probe.uri, 480, 0.8, w, h);
+  const photo = new File(dir('art'), `${id}.jpg`);
+  const th = new File(dir('thumb'), `${id}.jpg`);
+  if (photo.exists) photo.delete();
+  if (th.exists) th.delete();
+  new File(big.uri).copy(photo);
+  new File(thumb.uri).copy(th);
+
+  let widgetUri: string | undefined;
+  const wdir = widgetDir();
+  if (wdir) {
+    const small = await resize(probe.uri, 360, 0.8, w, h);
+    const wf = new File(wdir, `${id}.jpg`);
+    if (wf.exists) wf.delete();
+    new File(small.uri).copy(wf);
+    widgetUri = wf.uri;
+  }
+  return { photoUri: photo.uri, thumbUri: th.uri, widgetUri, width: big.width, height: big.height };
+}
+
+/** 声のメモを保存場所へ移す */
+export function storeVoice(id: string, tmpUri: string): string {
+  const f = new File(dir('voice'), `${id}-${Date.now()}.m4a`);
+  new File(tmpUri).copy(f);
+  return f.uri;
+}
+
+export function deleteFileQuietly(uri?: string) {
+  if (!uri) return;
+  try {
+    const f = new File(uri);
+    if (f.exists) f.delete();
+  } catch {
+    // 失敗しても致命的ではない
+  }
+}
+
+/** 端末内の保存先（アプリを入れ直すとパスの先頭が変わるため、ファイル名から今のパスを作り直す） */
+export function resolveUri(uri: string | undefined): string | undefined {
+  if (!uri) return uri;
+  const m = uri.match(/\/(art|thumb|voice)\/([^/]+)$/);
+  if (!m) return uri;
+  return new File(dir(m[1]), m[2]).uri;
+}

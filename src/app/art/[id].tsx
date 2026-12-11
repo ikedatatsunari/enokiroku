@@ -1,0 +1,147 @@
+import { Image } from 'expo-image';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo } from 'react';
+import { Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+
+import { ChildBadge } from '@/components/ui';
+import { VoicePlayer } from '@/components/voice';
+import { kindOf } from '@/lib/art';
+import { ageLabel, formatJP } from '@/lib/dates';
+import { saveToPhotos, shareImage } from '@/lib/share';
+import { useStore } from '@/lib/store';
+import { T } from '@/lib/theme';
+
+export default function ArtDetail() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { data, toggleFavorite, deleteArtwork } = useStore();
+  const { width, height } = useWindowDimensions();
+  const art = data.artworks.find((a) => a.id === id);
+  const child = data.children.find((c) => c.id === art?.childId);
+
+  // 同じ子の作品を日付順に並べ、前後へ移動できるようにする
+  const siblings = useMemo(
+    () => data.artworks.filter((a) => a.childId === art?.childId).sort((a, b) => (a.date === b.date ? a.createdAt - b.createdAt : a.date < b.date ? -1 : 1)),
+    [data.artworks, art?.childId],
+  );
+  const idx = siblings.findIndex((a) => a.id === id);
+  const prev = idx > 0 ? siblings[idx - 1] : undefined;
+  const next = idx >= 0 && idx < siblings.length - 1 ? siblings[idx + 1] : undefined;
+
+  if (!art) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: T.bg }}>
+        <Text style={{ color: T.sub }}>この作品は削除されました</Text>
+      </View>
+    );
+  }
+
+  const ratio = art.width && art.height ? art.height / art.width : 0.75;
+  const imgW = width - 32;
+  const imgH = Math.min(imgW * ratio, height * 0.6);
+  const age = ageLabel(child?.birthday, art.date);
+  const kind = kindOf(art.kind);
+
+  const remove = () =>
+    Alert.alert('この作品を削除しますか？', '元に戻せません。', [
+      { text: 'やめる', style: 'cancel' },
+      {
+        text: '削除する',
+        style: 'destructive',
+        onPress: () => {
+          router.back();
+          deleteArtwork(art.id);
+        },
+      },
+    ]);
+
+  return (
+    <>
+      <Stack.Screen
+        options={{
+          title: art.title || 'むだい',
+          headerRight: () => (
+            <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/art/edit', params: { id: art.id } })} hitSlop={10}>
+              <Text style={{ color: T.accent, fontWeight: '800', fontSize: 16 }}>編集</Text>
+            </Pressable>
+          ),
+        }}
+      />
+      <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }}>
+        <ScrollView
+          maximumZoomScale={4}
+          minimumZoomScale={1}
+          centerContent
+          showsHorizontalScrollIndicator={false}
+          showsVerticalScrollIndicator={false}
+          style={{ width: imgW, height: imgH, backgroundColor: '#FFF', borderRadius: 16, borderWidth: 1, borderColor: T.line }}>
+          <Image source={{ uri: art.photoUri }} style={{ width: imgW, height: imgH }} contentFit="contain" accessibilityLabel={art.title || '作品'} />
+        </ScrollView>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <Nav label="‹ まえ" disabled={!prev} onPress={() => prev && router.replace(`/art/${prev.id}`)} />
+          <Text style={{ color: T.sub, fontSize: 12, alignSelf: 'center' }}>
+            {idx + 1} / {siblings.length}
+          </Text>
+          <Nav label="つぎ ›" disabled={!next} onPress={() => next && router.replace(`/art/${next.id}`)} />
+        </View>
+
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <ChildBadge child={child} size={44} />
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 20, fontWeight: '900', color: T.text }}>{art.title || 'むだい'}</Text>
+            <Text style={{ color: T.sub }}>
+              {child?.name}
+              {age ? `・${age}` : ''}・{formatJP(art.date)}
+            </Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={art.favorite ? 'お気に入りをはずす' : 'お気に入り'} onPress={() => toggleFavorite(art.id)} hitSlop={10}>
+            <Text style={{ fontSize: 30, color: art.favorite ? '#F0457A' : '#D8CFC2' }}>{art.favorite ? '♥' : '♡'}</Text>
+          </Pressable>
+        </View>
+
+        <Text style={{ color: T.sub, fontSize: 12 }}>
+          {kind.emoji} {kind.label}
+        </Text>
+
+        {art.words ? (
+          <View style={{ backgroundColor: '#FFF', borderRadius: 16, padding: 14, borderWidth: 1, borderColor: T.line, gap: 4 }}>
+            <Text style={{ color: T.sub, fontSize: 12, fontWeight: '700' }}>本人のことば</Text>
+            <Text style={{ fontSize: 16, lineHeight: 24, color: T.text }}>「{art.words}」</Text>
+          </View>
+        ) : null}
+        {art.voiceUri ? (
+          <View style={{ backgroundColor: '#FFF', borderRadius: 16, padding: 12, borderWidth: 1, borderColor: T.line }}>
+            <VoicePlayer uri={art.voiceUri} sec={art.voiceSec} />
+          </View>
+        ) : null}
+        {art.note ? <Text style={{ color: T.text, lineHeight: 21 }}>{art.note}</Text> : null}
+
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Action label="共有" icon="📤" onPress={() => shareImage(art.photoUri)} />
+          <Action label="写真に保存" icon="💾" onPress={() => saveToPhotos(art.photoUri)} />
+          <Action label="くらべる" icon="🌱" onPress={() => router.push({ pathname: '/compare', params: { a: art.id } })} />
+          <Action label="削除" icon="🗑" onPress={remove} />
+        </View>
+      </ScrollView>
+    </>
+  );
+}
+
+function Nav({ label, disabled, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} hitSlop={8} style={{ opacity: disabled ? 0.25 : 1, padding: 6 }}>
+      <Text style={{ color: T.accent, fontWeight: '800' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Action({ label, icon, onPress }: { label: string; icon: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => ({ flexGrow: 1, minWidth: '22%', alignItems: 'center', gap: 4, backgroundColor: '#FFF', borderRadius: 14, paddingVertical: 12, borderWidth: 1, borderColor: T.line, opacity: pressed ? 0.7 : 1 })}>
+      <Text style={{ fontSize: 20 }}>{icon}</Text>
+      <Text style={{ fontSize: 12, fontWeight: '700', color: T.text }}>{label}</Text>
+    </Pressable>
+  );
+}
