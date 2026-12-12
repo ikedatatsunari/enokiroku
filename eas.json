@@ -14,7 +14,7 @@
   "submit": {
     "production": {
       "ios": {
-        "ascAppId": "6845780869",
+        "ascAppId": "6846336866",
         "ascApiKeyPath": "/tmp/asc/key.p8",
         "ascApiKeyIssuerId": "${ASC_ISSUER_ID}",
         "ascApiKeyId": "${ASC_KEY_ID}"
