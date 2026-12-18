@@ -20,7 +20,7 @@ export function ExportBar({ target, width, height, shareLabel = 'LINEなどで�
   };
   return (
     <View style={{ gap: 8 }}>
-      <Button title={shareLabel} icon="💌" disabled={busy} onPress={() => run(shareImage)} />
+      <Button title={shareLabel} icon="paper-plane-outline" disabled={busy} onPress={() => run(shareImage)} />
       <Button title="写真に保存" kind="secondary" disabled={busy} onPress={() => run(saveToPhotos)} />
     </View>
   );

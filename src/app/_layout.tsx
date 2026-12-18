@@ -1,3 +1,10 @@
+import {
+  ZenMaruGothic_500Medium,
+  ZenMaruGothic_700Bold,
+  ZenMaruGothic_900Black,
+  useFonts,
+} from '@expo-google-fonts/zen-maru-gothic';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -5,15 +12,24 @@ import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { IconBadge } from '@/components/icon';
 import { PlusSync } from '@/lib/iap';
 import { useNotificationRouting } from '@/lib/notification-routing';
 import { StoreProvider, useStore } from '@/lib/store';
-import { T } from '@/lib/theme';
+import { F, T } from '@/lib/theme';
 
 SplashScreen.preventAutoHideAsync();
 
 function Root() {
-  const { ready } = useStore();
+  const { ready: storeReady } = useStore();
+  // 丸ゴシックとアイコンの書体を読み込み終えてから画面を出す（失敗してもシステム書体で続ける）
+  const [fontsLoaded, fontError] = useFonts({
+    ZenMaruGothic_500Medium,
+    ZenMaruGothic_700Bold,
+    ZenMaruGothic_900Black,
+    ...Ionicons.font,
+  });
+  const ready = storeReady && (fontsLoaded || !!fontError);
   useNotificationRouting();
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();
@@ -26,7 +42,7 @@ function Root() {
       <Stack
         screenOptions={{
           headerTintColor: T.accent,
-          headerTitleStyle: { color: T.text, fontWeight: '800' },
+          headerTitleStyle: { color: T.text, fontFamily: F.bold },
           headerStyle: { backgroundColor: T.bg },
           headerShadowVisible: false,
           contentStyle: { backgroundColor: T.bg },
@@ -43,6 +59,7 @@ function Root() {
         <Stack.Screen name="backup" options={{ title: 'バックアップ' }} />
         <Stack.Screen name="plus" options={{ title: '', presentation: 'modal' }} />
         <Stack.Screen name="book" options={{ title: '作品集（PDF）' }} />
+        <Stack.Screen name="licenses" options={{ title: 'ライセンス・素材' }} />
       </Stack>
     </>
   );
@@ -62,7 +79,7 @@ export default function Layout() {
 export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   return (
     <View style={{ flex: 1, backgroundColor: T.bg, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
-      <Text style={{ fontSize: 40 }}>🙏</Text>
+      <IconBadge name="refresh" size={64} />
       <Text style={{ fontSize: 18, fontWeight: '800', color: T.text }}>うまく表示できませんでした</Text>
       <Text style={{ color: T.sub, textAlign: 'center' }}>残した作品は消えていません。もう一度お試しください。</Text>
       <Text style={{ color: T.sub, fontSize: 11 }} numberOfLines={2}>

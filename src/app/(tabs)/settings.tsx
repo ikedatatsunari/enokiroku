@@ -36,22 +36,23 @@ export default function Settings() {
       <TabHeader title="設定" />
       <View style={{ padding: 16, gap: 20 }}>
         <Group title="Plus">
-          <Row title="えのきろく Plus" sub={data.plus ? 'ご利用中です。ありがとうございます' : '作品集（PDF）・お子さま3人以上・まとめデザイン追加'} onPress={() => router.push('/plus')} />
-          <Row title="作品集（PDF）を作る" sub="1年分の作品を、表紙つきの1冊に" onPress={() => router.push(data.plus ? '/book' : '/plus')} />
+          <Row icon="sparkles" title="えのきろく Plus" sub={data.plus ? 'ご利用中です。ありがとうございます' : '作品集（PDF）・お子さま3人以上・まとめデザイン追加'} onPress={() => router.push('/plus')} />
+          <Row icon="book-outline" title="作品集（PDF）を作る" sub="1年分の作品を、表紙つきの1冊に" onPress={() => router.push(data.plus ? '/book' : '/plus')} />
         </Group>
 
         <Group title="お子さま">
           {data.children.map((c) => (
             <Row
               key={c.id}
-              title={`${c.emoji} ${c.name}`}
+              title={c.name}
               sub={`${ageLabel(c.birthday, today) || '誕生日なし'}・${data.artworks.filter((a) => a.childId === c.id).length}作品`}
               onPress={() => router.push({ pathname: '/child/edit', params: { id: c.id } })}
               right={<ChildBadge child={c} size={28} />}
             />
           ))}
           <Row
-            title="＋ お子さまを追加"
+            icon="add-circle-outline"
+            title="お子さまを追加"
             sub={canAddChild(data.children.length, !!data.plus) ? undefined : `無料では${FREE_CHILD_LIMIT}人まで。3人目からは Plus で登録できます`}
             onPress={() => router.push(canAddChild(data.children.length, !!data.plus) ? '/child/edit' : '/plus')}
           />
@@ -83,17 +84,18 @@ export default function Settings() {
         </Group>
 
         <Group title="通知">
-          <Row title="毎月1日に「先月のまとめ」" sub="祖父母に送る画像の準備ができたらお知らせ" right={<Switch value={st.monthlyReminder} onValueChange={(v) => toggleNotify('monthlyReminder', v)} trackColor={{ true: T.accent }} />} />
-          <Row title="〇年前の今日" sub="昔の同じ日に作品があれば朝にお知らせ" right={<Switch value={st.onThisDayReminder} onValueChange={(v) => toggleNotify('onThisDayReminder', v)} trackColor={{ true: T.accent }} />} />
+          <Row icon="calendar-outline" title="毎月1日に「先月のまとめ」" sub="祖父母に送る画像の準備ができたらお知らせ" right={<Switch value={st.monthlyReminder} onValueChange={(v) => toggleNotify('monthlyReminder', v)} trackColor={{ true: T.accent }} />} />
+          <Row icon="time-outline" title="〇年前の今日" sub="昔の同じ日に作品があれば朝にお知らせ" right={<Switch value={st.onThisDayReminder} onValueChange={(v) => toggleNotify('onThisDayReminder', v)} trackColor={{ true: T.accent }} />} />
         </Group>
 
         <Group title="データ">
-          <Row title="バックアップ・機種変更" sub={st.lastBackupAt ? `最後：${new Date(st.lastBackupAt).toLocaleDateString('ja-JP')}` : 'まだバックアップしていません'} onPress={() => router.push('/backup')} />
+          <Row icon="cloud-upload-outline" title="バックアップ・機種変更" sub={st.lastBackupAt ? `最後：${new Date(st.lastBackupAt).toLocaleDateString('ja-JP')}` : 'まだバックアップしていません'} onPress={() => router.push('/backup')} />
         </Group>
 
         <Group title="このアプリについて">
-          <Row title="広告なし・端末内保存" sub="作品の写真や声はこの iPhone の中だけに保存され、外部に送信されません。" />
-          <Row title="バージョン" right={<Text style={{ color: T.sub }}>{Constants.expoConfig?.version}</Text>} />
+          <Row icon="shield-checkmark-outline" iconColor="#5BAF5B" title="広告なし・端末内保存" sub="作品の写真や声はこの iPhone の中だけに保存され、外部に送信されません。" />
+          <Row icon="document-text-outline" iconColor={T.sub} title="ライセンス・素材について" sub="書体やアイコンの著作権表示" onPress={() => router.push('/licenses')} />
+          <Row icon="information-circle-outline" iconColor={T.sub} title="バージョン" right={<Text style={{ color: T.sub }}>{Constants.expoConfig?.version}</Text>} />
         </Group>
       </View>
     </ScrollView>

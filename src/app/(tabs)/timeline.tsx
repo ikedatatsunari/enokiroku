@@ -8,7 +8,7 @@ import { ArtThumb, Button, ChildBadge, Empty } from '@/components/ui';
 import { compareSuggestion, timeline } from '@/lib/art';
 import { ageLabel, formatYMD } from '@/lib/dates';
 import { useStore } from '@/lib/store';
-import { T } from '@/lib/theme';
+import { F, T } from '@/lib/theme';
 
 export default function Timeline() {
   const { data } = useStore();
@@ -23,7 +23,7 @@ export default function Timeline() {
       <TabHeader title="成長の年表" sub="GROWTH" />
       <View style={{ paddingHorizontal: 16, gap: 14, paddingTop: 8 }}>
         {!child ? (
-          <Empty emoji="🌱" title="お子さまを登録すると年表ができます" action={<Button title="お子さまを登録" onPress={() => router.push('/child/edit')} />} />
+          <Empty icon="trending-up-outline" title="お子さまを登録すると年表ができます" action={<Button title="お子さまを登録" onPress={() => router.push('/child/edit')} />} />
         ) : (
           <>
             {data.children.length > 1 ? <ChildFilter value={child.id} onChange={(v) => setSel(v)} all={false} /> : null}
@@ -33,7 +33,7 @@ export default function Timeline() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#FFF', borderRadius: 20, padding: 14, borderWidth: 1, borderColor: T.line }}>
               <ChildBadge child={child} size={52} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 20, fontWeight: '900', color: T.text }}>{child.name}</Text>
+                <Text style={{ fontSize: 20, fontFamily: F.black, color: T.text }}>{child.name}</Text>
                 <Text style={{ color: T.sub }}>
                   {nowAge ? `いま ${nowAge}・` : ''}
                   {sections.reduce((n, s) => n + s.items.length, 0)}作品
@@ -41,10 +41,10 @@ export default function Timeline() {
               </View>
               <Text style={{ color: T.sub }}>編集</Text>
             </Pressable>
-            {cmp ? <Button title="最初の絵といまの絵をくらべる" icon="🌱" kind="secondary" onPress={() => router.push({ pathname: '/compare', params: { a: cmp[0].id, b: cmp[1].id } })} /> : null}
+            {cmp ? <Button title="最初の絵といまの絵をくらべる" icon="git-compare-outline" kind="secondary" onPress={() => router.push({ pathname: '/compare', params: { a: cmp[0].id, b: cmp[1].id } })} /> : null}
 
             {!sections.length ? (
-              <Empty emoji="🖍️" title={`${child.name}の作品はまだありません`} body="作品を残すと、年齢ごとにここへ並んでいきます" action={<Button title="絵を残す" icon="📸" onPress={() => router.push({ pathname: '/add', params: { childId: child.id } })} />} />
+              <Empty icon="brush-outline" title={`${child.name}の作品はまだありません`} body="作品を残すと、年齢ごとにここへ並んでいきます" action={<Button title="絵を残す" icon="camera" onPress={() => router.push({ pathname: '/add', params: { childId: child.id } })} />} />
             ) : (
               <View>
                 {sections.map((s, i) => (
@@ -57,7 +57,7 @@ export default function Timeline() {
                     </View>
                     <View style={{ flex: 1, paddingBottom: 22, gap: 8 }}>
                       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 4 }}>
-                        <Text style={{ fontSize: 26, fontWeight: '900', color: child.color }}>{s.title}</Text>
+                        <Text style={{ fontSize: 26, fontFamily: F.black, color: child.color, lineHeight: 34 }}>{s.title}</Text>
                         <Text style={{ color: T.sub, fontSize: 12 }}>{s.sub}</Text>
                       </View>
                       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 16 }}>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, ScrollView, Text } from 'react-native';
 
-import { Button, Card } from '@/components/ui';
+import { Button, Card, Heading } from '@/components/ui';
 import { exportBackup, importBackup } from '@/lib/backup';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -41,7 +41,7 @@ export default function Backup() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
       <Card>
-        <Text style={{ fontSize: 17, fontWeight: '900', color: T.text }}>☁️ 作品をまとめて保存</Text>
+        <Heading icon="cloud-upload-outline">作品をまとめて保存</Heading>
         <Text style={{ color: T.sub, lineHeight: 20 }}>
           全作品（画像・声・ことば）を1つのファイルにまとめます。「ファイル」アプリの iCloud Drive や、Google ドライブなどに保存してください。機種変更のときは、新しい iPhone でこのファイルを読み込むと元に戻ります。
         </Text>
@@ -51,7 +51,7 @@ export default function Backup() {
         <Button title={msg ?? 'バックアップを作る'} disabled={!!msg || !data.artworks.length} onPress={doExport} />
       </Card>
       <Card>
-        <Text style={{ fontSize: 17, fontWeight: '900', color: T.text }}>📥 バックアップから戻す</Text>
+        <Heading icon="cloud-download-outline">バックアップから戻す</Heading>
         <Text style={{ color: T.sub, lineHeight: 20 }}>今ある作品は消えません。同じ作品は上書きし、ない作品を追加します。</Text>
         <Button title="ファイルを選ぶ" kind="secondary" disabled={!!msg} onPress={doImport} />
       </Card>

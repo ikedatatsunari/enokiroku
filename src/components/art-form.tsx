@@ -18,7 +18,7 @@ export function ArtForm({ value, onChange, age, compact }: { value: ArtDraft; on
       {!compact ? <Field label="メモ（親から）" value={value.note} onChangeText={(note) => set({ note })} placeholder="保育園で描いてきた。初めて顔に目と口がついた" multiline maxLength={300} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {KINDS.map((k) => (
-          <Chip key={k.id} label={`${k.emoji} ${k.label}`} selected={value.kind === k.id} onPress={() => set({ kind: k.id })} />
+          <Chip key={k.id} icon={k.icon} label={k.label} selected={value.kind === k.id} onPress={() => set({ kind: k.id })} />
         ))}
       </View>
       {compact ? <Text style={{ color: '#A89E90', fontSize: 11 }}>あとから詳しく書き足せます</Text> : null}

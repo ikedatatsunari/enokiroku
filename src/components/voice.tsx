@@ -10,7 +10,8 @@ import {
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 
-import { T } from '@/lib/theme';
+import { Icon } from '@/components/icon';
+import { F, T } from '@/lib/theme';
 
 export type Voice = { uri: string; sec: number; temp?: boolean };
 
@@ -77,9 +78,9 @@ export function VoiceRecorder({ value, onChange }: { value?: Voice; onChange: (v
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="声を録る" disabled={busy} onPress={start} style={[box, { backgroundColor: '#FFF' }]}>
-      <Text style={{ fontSize: 22 }}>🎙</Text>
+      <Icon name="mic-outline" size={24} color={T.accent} />
       <View style={{ flex: 1 }}>
-        <Text style={{ fontWeight: '900', color: T.text }}>本人の声を残す</Text>
+        <Text style={{ fontFamily: F.bold, color: T.text }}>本人の声を残す</Text>
         <Text style={{ color: T.sub, fontSize: 12 }}>「これはね、〇〇なの」の声は今しか録れません</Text>
       </View>
     </Pressable>
@@ -101,10 +102,10 @@ export function VoicePlayer({ uri, sec }: { uri: string; sec?: number }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={st.playing ? '声を止める' : '声を聞く'} onPress={toggle} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
       <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: T.accent, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#fff', fontSize: 16 }}>{st.playing ? '❚❚' : '▶'}</Text>
+        <Icon name={st.playing ? 'pause' : 'play'} size={18} color="#FFF" />
       </View>
       <View>
-        <Text style={{ fontWeight: '900', color: T.text }}>本人の声</Text>
+        <Text style={{ fontFamily: F.bold, color: T.text }}>本人の声</Text>
         <Text style={{ color: T.sub, fontSize: 12 }}>{sec ? `${sec}秒` : ''}</Text>
       </View>
     </Pressable>

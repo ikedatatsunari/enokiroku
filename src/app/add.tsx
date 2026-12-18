@@ -4,13 +4,14 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ArtForm, type ArtDraft } from '@/components/art-form';
+import { Icon, type IconName } from '@/components/icon';
 import { ChildFilter } from '@/components/child-picker';
 import { Button, Card, Label } from '@/components/ui';
 import { VoiceRecorder, type Voice } from '@/components/voice';
 import { ageLabel, formatYMD } from '@/lib/dates';
 import { canScan, pickPhotos, scanPhotos, storeArtwork, storeVoice, takePhoto, type Picked } from '@/lib/photos';
 import { newId, stamp, useStore } from '@/lib/store';
-import { T } from '@/lib/theme';
+import { F, T } from '@/lib/theme';
 import type { Artwork } from '@/lib/types';
 
 type Item = ArtDraft & { key: string; uri: string; voice?: Voice };
@@ -103,10 +104,10 @@ export default function Add() {
       {!items.length ? (
         <View style={{ gap: 12 }}>
           {scanOk ? (
-            <Source emoji="📄" title="紙の絵をスキャン" sub="おすすめ。紙の四隅を自動で見つけて、まっすぐ明るく整えます。何枚でも続けて撮れます" onPress={() => run(scanPhotos)} highlight />
+            <Source icon="scan-outline" title="紙の絵をスキャン" sub="おすすめ。紙の四隅を自動で見つけて、まっすぐ明るく整えます。何枚でも続けて撮れます" onPress={() => run(scanPhotos)} highlight />
           ) : null}
-          <Source emoji="🖼️" title="写真から選ぶ" sub="まとめて30枚まで。撮影日を「描いた日」に自動で入れます" onPress={() => run(pickPhotos)} highlight={!scanOk} />
-          <Source emoji="📷" title="カメラで撮る" sub="工作や立体の作品はこちら" onPress={() => run(takePhoto)} />
+          <Source icon="images-outline" title="写真から選ぶ" sub="まとめて30枚まで。撮影日を「描いた日」に自動で入れます" onPress={() => run(pickPhotos)} highlight={!scanOk} />
+          <Source icon="camera-outline" title="カメラで撮る" sub="工作や立体の作品はこちら" onPress={() => run(takePhoto)} />
           <Text style={{ color: T.sub, fontSize: 12, textAlign: 'center', lineHeight: 18 }}>
             写真はこの端末の中だけに保存されます。{'\n'}どこにも送信されません。
           </Text>
@@ -120,7 +121,7 @@ export default function Add() {
                   <Image source={{ uri: it.uri }} style={{ flex: 1 }} contentFit="contain" />
                 </View>
                 <View style={{ flex: 1, justifyContent: 'space-between' }}>
-                  <Text style={{ fontWeight: '900', color: T.text }}>
+                  <Text style={{ fontFamily: F.black, color: T.text }}>
                     {items.length > 1 ? `${i + 1}枚目` : '作品'}
                     {child ? `・${child.name}` : ''}
                   </Text>
@@ -134,9 +135,9 @@ export default function Add() {
             </Card>
           ))}
           <View style={{ flexDirection: 'row', gap: 8 }}>
-            {scanOk ? <Button title="スキャン" icon="＋" kind="secondary" style={{ flex: 1 }} onPress={() => run(scanPhotos)} /> : null}
-            <Button title="写真" icon="＋" kind="secondary" style={{ flex: 1 }} onPress={() => run(pickPhotos)} />
-            <Button title="カメラ" icon="＋" kind="secondary" style={{ flex: 1 }} onPress={() => run(takePhoto)} />
+            {scanOk ? <Button title="スキャン" icon="scan-outline" kind="secondary" style={{ flex: 1 }} onPress={() => run(scanPhotos)} /> : null}
+            <Button title="写真" icon="images-outline" kind="secondary" style={{ flex: 1 }} onPress={() => run(pickPhotos)} />
+            <Button title="カメラ" icon="camera-outline" kind="secondary" style={{ flex: 1 }} onPress={() => run(takePhoto)} />
           </View>
           <Button title={items.length > 1 ? `${items.length}点をまとめて残す` : '残す'} onPress={save} />
         </>
@@ -145,7 +146,7 @@ export default function Add() {
   );
 }
 
-function Source({ emoji, title, sub, onPress, highlight }: { emoji: string; title: string; sub: string; onPress: () => void; highlight?: boolean }) {
+function Source({ icon, title, sub, onPress, highlight }: { icon: IconName; title: string; sub: string; onPress: () => void; highlight?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -161,9 +162,9 @@ function Source({ emoji, title, sub, onPress, highlight }: { emoji: string; titl
         borderColor: highlight ? T.accent : T.line,
         opacity: pressed ? 0.8 : 1,
       })}>
-      <Text style={{ fontSize: 34 }}>{emoji}</Text>
+      <Icon name={icon} size={34} color={highlight ? '#FFF' : T.accent} />
       <View style={{ flex: 1, gap: 3 }}>
-        <Text style={{ fontWeight: '900', fontSize: 17, color: highlight ? '#FFF' : T.text }}>{title}</Text>
+        <Text style={{ fontFamily: F.black, fontSize: 17, color: highlight ? '#FFF' : T.text }}>{title}</Text>
         <Text style={{ fontSize: 12, lineHeight: 17, color: highlight ? '#FFF' : T.sub }}>{sub}</Text>
       </View>
     </Pressable>

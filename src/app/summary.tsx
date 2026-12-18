@@ -10,7 +10,7 @@ import { monthsWithWorks, pickForSummary, worksInMonth } from '@/lib/art';
 import { APP_NAME } from '@/lib/config';
 import { ageLabel, monthLabel } from '@/lib/dates';
 import { useStore } from '@/lib/store';
-import { T } from '@/lib/theme';
+import { F, T } from '@/lib/theme';
 
 type Style = 'paper' | 'color' | 'night' | 'kraft' | 'frame' | 'pastel';
 const STYLES: { id: Style; label: string; plus?: boolean }[] = [
@@ -70,13 +70,13 @@ export default function Summary() {
       </ScrollView>
 
       {!all.length ? (
-        <Empty emoji="🗓️" title="この月の作品はありません" />
+        <Empty icon="calendar-outline" title="この月の作品はありません" />
       ) : (
         <>
           <View ref={ref} collapsable={false} style={{ width: W, height: H, backgroundColor: pal.bg, borderRadius: 4, padding: 24 * u, gap: 12 * u }}>
             <View style={{ gap: 2 * u }}>
-              <Text style={{ color: pal.accent, fontWeight: '900', fontSize: 13 * u, letterSpacing: 1 }}>{month ? monthLabel(month) : ''}の作品</Text>
-              <Text style={{ color: pal.text, fontWeight: '900', fontSize: (kids.length > 1 ? 20 : 26) * u }} numberOfLines={2}>
+              <Text style={{ color: pal.accent, fontFamily: F.black, fontSize: 13 * u, letterSpacing: 1 }}>{month ? monthLabel(month) : ''}の作品</Text>
+              <Text style={{ color: pal.text, fontFamily: F.black, fontSize: (kids.length > 1 ? 20 : 26) * u }} numberOfLines={2}>
                 {kids.map((k) => `${k.name}${ageLabel(k.birthday, endOfMonth) ? `（${ageLabel(k.birthday, endOfMonth)}）` : ''}`).join('・')}
               </Text>
               <Text style={{ color: pal.sub, fontSize: 12 * u }}>
@@ -105,7 +105,8 @@ export default function Summary() {
               {STYLES.map((x) => (
                 <Chip
                   key={x.id}
-                  label={x.plus && !data.plus ? `🔒 ${x.label}` : x.label}
+                  icon={x.plus && !data.plus ? 'lock-closed' : undefined}
+                  label={x.label}
                   selected={style === x.id}
                   onPress={() => (x.plus && !data.plus ? router.push('/plus') : setStyle(x.id))}
                 />
@@ -114,7 +115,7 @@ export default function Summary() {
           </View>
           <ExportBar target={ref} width={1080} height={1350} />
           <Text style={{ color: T.sub, fontSize: 12, lineHeight: 18 }}>
-            9点を超える月は、お気に入り（♥）を優先して選びます。載せたい作品は♥をつけてください。
+            9点を超える月は、お気に入り（ハート）を優先して選びます。載せたい作品はハートをつけてください。
           </Text>
         </>
       )}

@@ -15,7 +15,7 @@ export function ChildFilter({ value, onChange, all = true, add = false }: { valu
       {data.children.map((c) => (
         <Chip key={c.id} label={`${c.emoji} ${c.name}`} color={c.color} selected={value === c.id} onPress={() => onChange(c.id)} />
       ))}
-      {add ? <Chip label="＋ 追加" selected={false} onPress={() => router.push(canAddChild(data.children.length, !!data.plus) ? '/child/edit' : '/plus')} /> : null}
+      {add ? <Chip icon="add" label="追加" selected={false} onPress={() => router.push(canAddChild(data.children.length, !!data.plus) ? '/child/edit' : '/plus')} /> : null}
     </ScrollView>
   );
 }

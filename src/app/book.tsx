@@ -84,7 +84,7 @@ export default function Book() {
       <Text style={{ color: T.sub, lineHeight: 20 }}>1年分の作品を、表紙つきの作品集（PDF）にまとめます。1作品が1ページになり、タイトル・日付・年齢・本人のことばが入ります。</Text>
       <ChildFilter value={childId} onChange={setChildId} />
       {!years.length ? (
-        <Empty emoji="📚" title="まだ作品がありません" />
+        <Empty icon="book-outline" title="まだ作品がありません" />
       ) : (
         <>
           <Card>
@@ -95,7 +95,7 @@ export default function Book() {
               ))}
             </ScrollView>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-              <Label>お気に入り（♥）だけ</Label>
+              <Label>お気に入り（ハート）だけ</Label>
               <Switch value={favOnly} onValueChange={setFavOnly} trackColor={{ true: T.accent }} accessibilityLabel="お気に入りだけ" />
             </View>
             <Text style={{ color: T.text, fontWeight: '800' }}>
@@ -103,7 +103,7 @@ export default function Book() {
             </Text>
             {works.length > BOOK_MAX ? <Text style={{ color: T.danger, fontSize: 12 }}>1冊に入るのは{BOOK_MAX}点までです。お気に入りだけにするか、お子さまを選んでください。</Text> : null}
           </Card>
-          <Button title={busy ?? '作品集（PDF）を作る'} icon={busy ? undefined : '📚'} disabled={!!busy || !works.length || works.length > BOOK_MAX || Platform.OS === 'web'} onPress={make} />
+          <Button title={busy ?? '作品集（PDF）を作る'} icon={busy ? undefined : 'book-outline'} disabled={!!busy || !works.length || works.length > BOOK_MAX || Platform.OS === 'web'} onPress={make} />
           <Text style={{ color: T.sub, fontSize: 12, lineHeight: 18 }}>できたPDFは、LINEで送ったり、「ファイル」に保存したり、コンビニのプリントサービスで印刷したりできます。</Text>
         </>
       )}

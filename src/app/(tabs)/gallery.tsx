@@ -4,11 +4,11 @@ import { ScrollView, SectionList, Text, TextInput, useWindowDimensions, View } f
 
 import { ChildFilter } from '@/components/child-picker';
 import { TabHeader } from '@/components/tab-header';
-import { ArtThumb, Button, Chip, Empty, s } from '@/components/ui';
+import { ArtThumb, Button, Chip, Empty, LinkText, s } from '@/components/ui';
 import { KINDS, sortNewest } from '@/lib/art';
 import { monthKey, monthLabel } from '@/lib/dates';
 import { useStore } from '@/lib/store';
-import { T } from '@/lib/theme';
+import { F, T } from '@/lib/theme';
 import type { ArtKind, Artwork } from '@/lib/types';
 
 const COLS = 3;
@@ -59,15 +59,13 @@ export default function Gallery() {
             <TextInput value={q} onChangeText={setQ} placeholder="タイトル・ことばで探す" placeholderTextColor="#BDB3A5" style={[s.input, { paddingVertical: 10 }]} accessibilityLabel="作品を探す" clearButtonMode="while-editing" />
             <ChildFilter value={childId} onChange={setChildId} />
             {data.artworks.length ? (
-              <Text accessibilityRole="button" onPress={() => router.push(data.plus ? '/book' : '/plus')} style={{ color: T.accent, fontWeight: '700', fontSize: 13 }}>
-                📚 作品集（PDF）にまとめる{data.plus ? '' : '（Plus）'} ›
-              </Text>
+              <LinkText icon="book-outline" title={`作品集（PDF）にまとめる${data.plus ? '' : '（Plus）'}`} onPress={() => router.push(data.plus ? '/book' : '/plus')} />
             ) : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               <Chip label="すべて" selected={!kind} onPress={() => setKind(undefined)} />
-              <Chip label="♥ お気に入り" selected={kind === 'fav'} onPress={() => setKind('fav')} />
+              <Chip icon="heart" color={T.heart} label="お気に入り" selected={kind === 'fav'} onPress={() => setKind('fav')} />
               {KINDS.map((k) => (
-                <Chip key={k.id} label={`${k.emoji} ${k.label}`} selected={kind === k.id} onPress={() => setKind(k.id)} />
+                <Chip key={k.id} icon={k.icon} label={k.label} selected={kind === k.id} onPress={() => setKind(k.id)} />
               ))}
             </ScrollView>
           </View>
@@ -75,12 +73,10 @@ export default function Gallery() {
       }
       renderSectionHeader={({ section }) => (
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 }}>
-          <Text style={{ fontSize: 17, fontWeight: '900', color: T.text }}>{section.title}</Text>
+          <Text style={{ fontSize: 17, fontFamily: F.black, color: T.text }}>{section.title}</Text>
           <Text style={{ color: T.sub, fontSize: 12 }}>{section.count}作品</Text>
           <View style={{ flex: 1 }} />
-          <Text onPress={() => router.push({ pathname: '/summary', params: { month: section.key, childId: childId ?? '' } })} style={{ color: T.accent, fontWeight: '700', fontSize: 13 }}>
-            まとめ画像 ›
-          </Text>
+          <LinkText title="まとめ画像" onPress={() => router.push({ pathname: '/summary', params: { month: section.key, childId: childId ?? '' } })} />
         </View>
       )}
       renderItem={({ item }) => (
@@ -92,9 +88,9 @@ export default function Gallery() {
       )}
       ListEmptyComponent={
         data.artworks.length ? (
-          <Empty emoji="🔍" title="見つかりませんでした" />
+          <Empty icon="search" title="見つかりませんでした" />
         ) : (
-          <Empty emoji="🖼️" title="まだ作品がありません" body="冷蔵庫に貼ってある絵から、残してみませんか" action={<Button title="絵を残す" icon="📸" onPress={() => router.push('/add')} />} />
+          <Empty icon="images-outline" title="まだ作品がありません" body="冷蔵庫に貼ってある絵から、残してみませんか" action={<Button title="絵を残す" icon="camera" onPress={() => router.push('/add')} />} />
         )
       }
     />

@@ -4,11 +4,11 @@ import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { ExportBar } from '@/components/export-bar';
-import { ArtThumb, Label } from '@/components/ui';
+import { ArtThumb, Chip, Label } from '@/components/ui';
 import { APP_NAME } from '@/lib/config';
 import { ageAt, ageLabel, formatShort, parseYMD } from '@/lib/dates';
 import { useStore } from '@/lib/store';
-import { T } from '@/lib/theme';
+import { F, T } from '@/lib/theme';
 import type { Artwork, Child } from '@/lib/types';
 
 /** 2つの作品の間の時間を「1年8ヶ月」のように */
@@ -23,7 +23,7 @@ function between(a: Artwork, b: Artwork): string {
 function Side({ art, half, u, child }: { art?: Artwork; half: number; u: number; child?: Child }) {
   return (
     <View style={{ width: half, gap: 6 * u, alignItems: 'center' }}>
-      <Text style={{ fontSize: 22 * u, fontWeight: '900', color: child?.color ?? T.accent }}>{art ? ageLabel(child?.birthday, art.date) || formatShort(art.date) : '？'}</Text>
+      <Text style={{ fontSize: 22 * u, fontFamily: F.black, color: child?.color ?? T.accent }}>{art ? ageLabel(child?.birthday, art.date) || formatShort(art.date) : '？'}</Text>
       <View style={{ width: half, height: half * 1.2, backgroundColor: '#FFF', borderRadius: 6 * u, padding: 5 * u, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
         {art ? <Image source={{ uri: art.photoUri }} style={{ flex: 1 }} contentFit="contain" /> : null}
       </View>
@@ -59,8 +59,8 @@ export default function Compare() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 60 }}>
       <View ref={ref} collapsable={false} style={{ width: W, height: W, backgroundColor: '#FFFBF3', padding: 20 * u, gap: 10 * u, borderRadius: 4 }}>
-        <Text style={{ fontSize: 13 * u, fontWeight: '900', color: T.sub, letterSpacing: 1 }}>{child?.name}の成長</Text>
-        <Text style={{ fontSize: 22 * u, fontWeight: '900', color: T.text }}>{first && second ? `${between(first, second)}で、こんなに！` : 'くらべてみよう'}</Text>
+        <Text style={{ fontSize: 13 * u, fontFamily: F.black, color: T.sub, letterSpacing: 1 }}>{child?.name}の成長</Text>
+        <Text style={{ fontSize: 22 * u, fontFamily: F.black, color: T.text }}>{first && second ? `${between(first, second)}で、こんなに！` : 'くらべてみよう'}</Text>
         <View style={{ flexDirection: 'row', gap: 12 * u, flex: 1, alignItems: 'center' }}>
           <Side art={first} half={half} u={u} child={child} />
           <Side art={second} half={half} u={u} child={child} />
@@ -73,12 +73,8 @@ export default function Compare() {
       <View style={{ gap: 8 }}>
         <Label>入れかえる作品をタップ（{slot === 'a' ? '左' : '右'}）</Label>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Text onPress={() => setSlot('a')} style={{ fontWeight: '800', color: slot === 'a' ? T.accent : T.sub }}>
-            ◀ 左を選ぶ
-          </Text>
-          <Text onPress={() => setSlot('b')} style={{ fontWeight: '800', color: slot === 'b' ? T.accent : T.sub }}>
-            右を選ぶ ▶
-          </Text>
+          <Chip icon="arrow-back" label="左を選ぶ" selected={slot === 'a'} onPress={() => setSlot('a')} />
+          <Chip icon="arrow-forward" label="右を選ぶ" selected={slot === 'b'} onPress={() => setSlot('b')} />
         </View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {choices.map((x) => (

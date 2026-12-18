@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { isTestFlight } from '../../modules/app-env';
+import { IconBadge } from '@/components/icon';
 import { Button, Card } from '@/components/ui';
 import { SITE_URL } from '@/lib/config';
 import { usePlusShop } from '@/lib/iap';
 import { FALLBACK_PRICE, PLUS_FEATURES, TERMS_URL, TRIAL_DAYS, type PlusPlan } from '@/lib/plus';
 import { useStore } from '@/lib/store';
-import { T } from '@/lib/theme';
+import { F, T } from '@/lib/theme';
 
 /** 1か月あたりの目安（¥表記のときだけ） */
 function perMonth(price: string | null): string {
@@ -33,8 +34,8 @@ export default function PlusScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
       <View style={{ alignItems: 'center', gap: 6, paddingTop: 8 }}>
-        <Text style={{ fontSize: 48 }}>🖍️</Text>
-        <Text style={{ fontSize: 26, fontWeight: '900', color: T.text }}>えのきろく Plus</Text>
+        <IconBadge name="sparkles" size={72} />
+        <Text style={{ fontSize: 26, fontFamily: F.black, color: T.text }}>えのきろく Plus</Text>
         <Text style={{ color: T.sub, textAlign: 'center', lineHeight: 20 }}>残した作品を、もっと形に。{'\n'}作品の保存は、無料のまま何枚でもできます。</Text>
       </View>
 
@@ -78,7 +79,7 @@ export default function PlusScreen() {
                   </View>
                   <Text style={{ color: T.sub, fontSize: 12 }}>{p.sub(price(p.id))}</Text>
                 </View>
-                <Text style={{ fontSize: 17, fontWeight: '900', color: T.text }}>{`${price(p.id)}${p.per}`}</Text>
+                <Text style={{ fontSize: 17, fontFamily: F.black, color: T.text }}>{`${price(p.id)}${p.per}`}</Text>
               </Pressable>
             );
           })}

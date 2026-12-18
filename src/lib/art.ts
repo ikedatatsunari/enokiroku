@@ -1,12 +1,15 @@
 import { ageAt, monthKey, parseYMD } from './dates.ts';
 import type { Artwork, Child } from './types.ts';
 
-export const KINDS: { id: Artwork['kind']; label: string; emoji: string }[] = [
-  { id: 'drawing', label: 'お絵かき', emoji: '🖍️' },
-  { id: 'craft', label: '工作', emoji: '✂️' },
-  { id: 'letter', label: 'お手紙', emoji: '💌' },
-  { id: 'school', label: '園・学校', emoji: '🏫' },
-  { id: 'other', label: 'そのほか', emoji: '⭐' },
+/** icon は Ionicons（MIT）の名前 */
+export type KindIcon = 'brush-outline' | 'cut-outline' | 'mail-outline' | 'school-outline' | 'star-outline';
+
+export const KINDS: { id: Artwork['kind']; label: string; icon: KindIcon }[] = [
+  { id: 'drawing', label: 'お絵かき', icon: 'brush-outline' },
+  { id: 'craft', label: '工作', icon: 'cut-outline' },
+  { id: 'letter', label: 'お手紙', icon: 'mail-outline' },
+  { id: 'school', label: '園・学校', icon: 'school-outline' },
+  { id: 'other', label: 'そのほか', icon: 'star-outline' },
 ];
 
 export function kindOf(id: Artwork['kind']) {
