@@ -20,7 +20,6 @@ export const T = {
 export const F = {
   black: 'ZenMaruGothic_900Black',
   bold: 'ZenMaruGothic_700Bold',
-  medium: 'ZenMaruGothic_500Medium',
 };
 
 /** 子どもごとの色（クレヨン12色から） */

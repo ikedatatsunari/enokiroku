@@ -1,9 +1,7 @@
-import {
-  ZenMaruGothic_500Medium,
-  ZenMaruGothic_700Bold,
-  ZenMaruGothic_900Black,
-  useFonts,
-} from '@expo-google-fonts/zen-maru-gothic';
+// 使う太さだけを読み込む（1つ約3.7MB。全部入れるとアプリが重くなる）
+import { ZenMaruGothic_700Bold } from '@expo-google-fonts/zen-maru-gothic/700Bold';
+import { ZenMaruGothic_900Black } from '@expo-google-fonts/zen-maru-gothic/900Black';
+import { useFonts } from 'expo-font';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -24,7 +22,6 @@ function Root() {
   const { ready: storeReady } = useStore();
   // 丸ゴシックとアイコンの書体を読み込み終えてから画面を出す（失敗してもシステム書体で続ける）
   const [fontsLoaded, fontError] = useFonts({
-    ZenMaruGothic_500Medium,
     ZenMaruGothic_700Bold,
     ZenMaruGothic_900Black,
     ...Ionicons.font,
