@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from 'expo';
 type Native = {
   isAvailable(): boolean;
   cutout(uri: string): Promise<{ uri: string; width: number; height: number }>;
+  cutoutOnWhite(uri: string): Promise<{ uri: string; width: number; height: number }>;
 };
 
 const native = requireOptionalNativeModule<Native>('SubjectCutout');
@@ -20,4 +21,10 @@ export function canCutout(): boolean {
 export async function cutoutSubject(uri: string) {
   if (!native) throw new Error('この端末では自動切り抜きを使えません');
   return native.cutout(uri);
+}
+
+/** 工作の写真の背景を白くした JPEG の一時ファイルを返す（主役のまわりに少し余白） */
+export async function cutoutOnWhite(uri: string) {
+  if (!native) throw new Error('この端末では背景を白くできません');
+  return native.cutoutOnWhite(uri);
 }

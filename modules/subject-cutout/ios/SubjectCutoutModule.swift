@@ -35,6 +35,23 @@ public class SubjectCutoutModule: Module {
         }
       }
     }
+    // 工作の写真用：主役だけを残して、まわりを白い紙のような背景にした JPEG を返す
+    AsyncFunction("cutoutOnWhite") { (uri: String, promise: Promise) in
+      DispatchQueue.global(qos: .userInitiated).async {
+        guard #available(iOS 17.0, *) else {
+          promise.reject("ERR_UNAVAILABLE", "iOS 17 以上が必要です")
+          return
+        }
+        do {
+          let out = try Self.runOnWhite(uri: uri)
+          promise.resolve(out)
+        } catch let e as CutoutError {
+          promise.reject(e.code, e.message)
+        } catch {
+          promise.reject("ERR_CUTOUT", error.localizedDescription)
+        }
+      }
+    }
   }
 
   struct CutoutError: Error {
@@ -86,5 +103,35 @@ public class SubjectCutoutModule: Module {
     let file = dir.appendingPathComponent(UUID().uuidString + ".png")
     try png.write(to: file)
     return ["uri": file.absoluteString, "width": outCG.width, "height": outCG.height]
+  }
+
+  /// 切り抜いた主役を白い背景の中央に置き、まわりに少し余白をとる
+  @available(iOS 17.0, *)
+  static func runOnWhite(uri: String) throws -> [String: Any] {
+    let cut = try run(uri: uri)
+    guard let path = cut["uri"] as? String, let url = URL(string: path), let data = try? Data(contentsOf: url), let subject = UIImage(data: data) else {
+      throw CutoutError(code: "ERR_READ", message: "切り抜き画像を読み込めませんでした")
+    }
+    try? FileManager.default.removeItem(at: url)
+    let w = subject.size.width
+    let h = subject.size.height
+    let pad = max(w, h) * 0.08
+    let size = CGSize(width: floor(w + pad * 2), height: floor(h + pad * 2))
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 1
+    format.opaque = true
+    let out = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+      UIColor.white.setFill()
+      ctx.fill(CGRect(origin: .zero, size: size))
+      subject.draw(in: CGRect(x: pad, y: pad, width: w, height: h))
+    }
+    guard let jpg = out.jpegData(compressionQuality: 0.92) else {
+      throw CutoutError(code: "ERR_ENCODE", message: "画像を保存できませんでした")
+    }
+    let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("cutout", isDirectory: true)
+    try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    let file = dir.appendingPathComponent(UUID().uuidString + ".jpg")
+    try jpg.write(to: file)
+    return ["uri": file.absoluteString, "width": Int(size.width), "height": Int(size.height)]
   }
 }

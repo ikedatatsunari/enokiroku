@@ -1,20 +1,24 @@
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
-import { Alert, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
+import { canCutout, cutoutOnWhite } from '../../../modules/subject-cutout';
 import { Icon, type IconName } from '@/components/icon';
-import { ChildBadge } from '@/components/ui';
+import { Button, ChildBadge } from '@/components/ui';
 import { VoicePlayer } from '@/components/voice';
 import { kindOf } from '@/lib/art';
 import { ageLabel, formatJP } from '@/lib/dates';
+import { deleteFileQuietly, storeArtwork } from '@/lib/photos';
 import { saveToPhotos, shareImage } from '@/lib/share';
 import { useStore } from '@/lib/store';
 import { F, T } from '@/lib/theme';
 
 export default function ArtDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data, toggleFavorite, deleteArtwork } = useStore();
+  const { data, toggleFavorite, deleteArtwork, saveArtworks } = useStore();
+  // 工作の写真の背景を白くする（プレビューを見てから保存）
+  const [white, setWhite] = useState<{ uri: string; width: number; height: number } | 'busy' | undefined>();
   const { width, height } = useWindowDimensions();
   const art = data.artworks.find((a) => a.id === id);
   const child = data.children.find((c) => c.id === art?.childId);
@@ -54,6 +58,41 @@ export default function ArtDetail() {
         },
       },
     ]);
+
+  const makeWhite = async () => {
+    setWhite('busy');
+    try {
+      setWhite(await cutoutOnWhite(art.photoUri));
+    } catch (e) {
+      setWhite(undefined);
+      Alert.alert('背景を白くできませんでした', e instanceof Error ? e.message : '');
+    }
+  };
+
+  const saveWhite = async () => {
+    if (!white || white === 'busy') return;
+    const tmp = white.uri;
+    setWhite('busy');
+    try {
+      const stored = await storeArtwork(art.id, tmp, `${art.id}-w${Date.now().toString(36)}`);
+      const old = art;
+      saveArtworks([{ ...art, ...stored }]);
+      deleteFileQuietly(old.photoUri);
+      deleteFileQuietly(old.thumbUri);
+      deleteFileQuietly(old.widgetUri);
+      setWhite(undefined);
+    } catch (e) {
+      setWhite(undefined);
+      Alert.alert('保存できませんでした', e instanceof Error ? e.message : '');
+    } finally {
+      deleteFileQuietly(tmp);
+    }
+  };
+
+  const closeWhite = () => {
+    if (white && white !== 'busy') deleteFileQuietly(white.uri);
+    setWhite(undefined);
+  };
 
   return (
     <>
@@ -123,7 +162,30 @@ export default function ArtDetail() {
           <Action label="くらべる" icon="git-compare-outline" onPress={() => router.push({ pathname: '/compare', params: { a: art.id } })} />
           <Action label="削除" icon="trash-outline" onPress={remove} />
         </View>
+        {art.kind === 'craft' && canCutout() ? (
+          <Button title={white === 'busy' ? '背景を白くしています…' : '背景を白くする'} icon="color-wand-outline" kind="secondary" disabled={white === 'busy'} onPress={makeWhite} />
+        ) : null}
       </ScrollView>
+      <Modal visible={!!white && white !== 'busy'} animationType="slide" presentationStyle="pageSheet" onRequestClose={closeWhite}>
+        {white && white !== 'busy' ? (
+          <View style={{ flex: 1, backgroundColor: T.bg, padding: 16, gap: 14 }}>
+            <Text accessibilityRole="header" style={{ fontFamily: F.black, fontSize: 18, color: T.text, textAlign: 'center', marginTop: 8 }}>
+              背景を白くしました
+            </Text>
+            <View style={{ flex: 1, backgroundColor: '#FFF', borderRadius: 16, borderWidth: 1, borderColor: T.line, padding: 8 }}>
+              <Image source={{ uri: white.uri }} style={{ flex: 1 }} contentFit="contain" accessibilityLabel="背景を白くした作品" />
+            </View>
+            <Text style={{ color: T.sub, fontSize: 12, textAlign: 'center' }}>保存すると、この作品の写真がこちらに置きかわります。元の写真は残りません。</Text>
+            <Button title="この写真にする" icon="checkmark" onPress={saveWhite} />
+            <Button title="やめる" kind="ghost" onPress={closeWhite} />
+          </View>
+        ) : null}
+      </Modal>
+      {white === 'busy' ? (
+        <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: '#00000022' }}>
+          <ActivityIndicator size="large" color={T.accent} />
+        </View>
+      ) : null}
     </>
   );
 }

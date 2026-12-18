@@ -79,15 +79,16 @@ async function resize(uri: string, longSide: number, compress: number, w?: numbe
  * 取り込んだ画像を3サイズで保存する。
  * 本体1600px（拡大して見る用）、一覧480px、ウィジェット360px（大きいとウィジェットが真っ白になる）。
  */
-export async function storeArtwork(id: string, uri: string) {
+/** fileId を変えると別名で保存する（画像を差し替えたとき、表示の古いキャッシュを使わないように） */
+export async function storeArtwork(id: string, uri: string, fileId: string = id) {
   // まず原寸を読んで向きと大きさを確定させる
   const probe = await (await ImageManipulator.manipulate(uri).renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
   const w = probe.width;
   const h = probe.height;
   const big = await resize(probe.uri, 1600, 0.86, w, h);
   const thumb = await resize(probe.uri, 480, 0.8, w, h);
-  const photo = new File(dir('art'), `${id}.jpg`);
-  const th = new File(dir('thumb'), `${id}.jpg`);
+  const photo = new File(dir('art'), `${fileId}.jpg`);
+  const th = new File(dir('thumb'), `${fileId}.jpg`);
   if (photo.exists) photo.delete();
   if (th.exists) th.delete();
   new File(big.uri).copy(photo);
@@ -97,7 +98,7 @@ export async function storeArtwork(id: string, uri: string) {
   const wdir = widgetDir();
   if (wdir) {
     const small = await resize(probe.uri, 360, 0.8, w, h);
-    const wf = new File(wdir, `${id}.jpg`);
+    const wf = new File(wdir, `${fileId}.jpg`);
     if (wf.exists) wf.delete();
     new File(small.uri).copy(wf);
     widgetUri = wf.uri;
