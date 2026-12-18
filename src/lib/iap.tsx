@@ -2,19 +2,25 @@ import { getAvailablePurchases, useIAP, type Purchase } from 'expo-iap';
 import { useEffect, useRef, useState } from 'react';
 
 import { isTestFlight } from '../../modules/app-env';
+import { ensurePermission } from './notifications';
 import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, type PlusPlan } from './plus';
 import { useStore } from './store';
+import { trialEndsAt } from './trial';
 
 const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId) && p.purchaseState !== 'pending');
 
 /** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確認できなければ null */
-async function fetchOwned(): Promise<boolean | null> {
+async function fetchActive(): Promise<Purchase[] | null> {
   try {
-    const list = await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
-    return owns(list ?? []);
+    return (await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true })) ?? [];
   } catch {
     return null;
   }
+}
+
+async function fetchOwned(): Promise<boolean | null> {
+  const list = await fetchActive();
+  return list ? owns(list) : null;
 }
 
 /**
@@ -23,17 +29,22 @@ async function fetchOwned(): Promise<boolean | null> {
  * 通信できないなど確認に失敗したときは変えない。
  */
 export function PlusSync() {
-  const { setPlus, revokePlus } = useStore();
+  const { data, setPlus, revokePlus, setSettings } = useStore();
   const { connected } = useIAP();
   const asked = useRef(false);
+  const knownTrial = data.settings.trialEndsAt;
   useEffect(() => {
     if (!connected || asked.current) return;
     asked.current = true;
-    fetchOwned().then((v) => {
-      if (v === true) setPlus(true);
-      else if (v === false) revokePlus();
+    fetchActive().then((list) => {
+      if (!list) return;
+      if (owns(list)) setPlus(true);
+      else revokePlus();
+      // 無料体験中かどうかを Apple の記録で更新（解約したら終了前のお知らせも消える）
+      const ends = trialEndsAt(list, Date.now());
+      if (ends !== knownTrial) setSettings({ trialEndsAt: ends });
     });
-  }, [connected, setPlus, revokePlus]);
+  }, [connected, setPlus, revokePlus, setSettings, knownTrial]);
   return null;
 }
 
@@ -51,7 +62,7 @@ export type PlusShop = {
 const THANKS = 'Plus が使えるようになりました。ありがとうございます！';
 
 export function usePlusShop(): PlusShop {
-  const { setPlus } = useStore();
+  const { setPlus, setSettings } = useStore();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -76,6 +87,12 @@ export function usePlusShop(): PlusShop {
       setPlus(true);
       setMessage(THANKS);
       setBusy(false);
+      // 年額の無料体験なら、終わる2日前にお知らせする（通知の許可をここで聞く）
+      const ends = trialEndsAt([purchase], purchase.transactionDate);
+      if (ends) {
+        setSettings({ trialEndsAt: ends });
+        ensurePermission().catch(() => {});
+      }
       await iap.finishTransaction({ purchase, isConsumable: false }).catch(() => {});
     },
     onPurchaseError: (e) => {

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { isTestFlight } from '../../modules/app-env';
-import { IconBadge } from '@/components/icon';
+import { Icon, IconBadge } from '@/components/icon';
 import { Button, Card } from '@/components/ui';
 import { SITE_URL } from '@/lib/config';
 import { usePlusShop } from '@/lib/iap';
@@ -70,7 +70,7 @@ export default function PlusScreen() {
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <Text style={{ fontSize: 16, fontWeight: '800', color: T.text }}>{p.label}</Text>
+                    <Text style={{ fontSize: 16, fontFamily: F.bold, color: T.text }}>{p.label}</Text>
                     {p.id === 'yearly' ? (
                       <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF', backgroundColor: T.accent, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' }}>
                         {shop.plans.yearly.trial ? `おすすめ・${TRIAL_DAYS}日間無料` : 'おすすめ'}
@@ -88,6 +88,12 @@ export default function PlusScreen() {
             disabled={!shop.available || shop.busy}
             onPress={() => shop.buy(plan)}
           />
+          {trial ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              <Icon name="notifications-outline" size={15} color={T.accent} />
+              <Text style={{ color: T.text, fontSize: 13 }}>無料体験が終わる2日前に、アプリからお知らせします</Text>
+            </View>
+          ) : null}
           <Button kind="ghost" title="購入を復元" disabled={shop.busy} onPress={shop.restore} />
           {isTestFlight() ? <Button kind="secondary" title="テスト用：購入せずに Plus を試す（TestFlight 版のみ）" onPress={() => setPlus(true, true)} /> : null}
         </View>
@@ -95,7 +101,7 @@ export default function PlusScreen() {
 
       {shop.message ? <Text style={{ color: T.text, textAlign: 'center', lineHeight: 20 }}>{shop.message}</Text> : null}
       <Text style={{ color: T.sub, fontSize: 12, lineHeight: 18 }}>
-        お支払いは Apple ID に請求されます。{shop.plans.yearly.trial ? `年額プランは、はじめての方は${TRIAL_DAYS}日間無料で、無料期間が終わる24時間前までに解約しない限り、年額料金で自動的に開始します。` : ''}年額・月額は自動更新の購読で、期間が終わる24時間前までに解約しない限り、同じ料金で自動的に更新されます。解約は iPhone の「設定」→ Apple ID →「サブスクリプション」からいつでもできます。買い切りは一度の支払いで、自動更新はありません。機種変更後も、同じ Apple ID で「購入を復元」すると引き続き使えます。
+        お支払いは Apple ID に請求されます。{shop.plans.yearly.trial ? `年額プランは、はじめての方は${TRIAL_DAYS}日間無料で、無料期間が終わる24時間前までに解約しない限り、年額料金で自動的に開始します。通知を許可していると、無料期間が終わる2日前にアプリからお知らせします。` : ''}年額・月額は自動更新の購読で、期間が終わる24時間前までに解約しない限り、同じ料金で自動的に更新されます。解約は iPhone の「設定」→ Apple ID →「サブスクリプション」からいつでもできます。買い切りは一度の支払いで、自動更新はありません。機種変更後も、同じ Apple ID で「購入を復元」すると引き続き使えます。
       </Text>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)} hitSlop={8}>

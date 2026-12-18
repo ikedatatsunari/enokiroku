@@ -48,6 +48,8 @@ export type Settings = {
   onboardingDone?: boolean;
   /** 最後にバックアップした日時 */
   lastBackupAt?: number;
+  /** 年額の無料体験が終わる日時（無料体験中だけ。終わる2日前に通知する） */
+  trialEndsAt?: number;
 };
 
 export type AppData = {
