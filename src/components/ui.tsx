@@ -97,19 +97,23 @@ export function ArtThumb({
   onPress,
   showFav = true,
   fill = false,
+  selected,
 }: {
   art: Artwork;
   size: number;
   onPress?: () => void;
   showFav?: boolean;
   fill?: boolean;
+  /** まとめて選ぶときの選択状態（undefined なら選択モードではない） */
+  selected?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="imagebutton"
       accessibilityLabel={art.title || '作品'}
+      accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
-      style={({ pressed }) => [s.thumb, { width: size, height: size, opacity: pressed ? 0.8 : 1 }]}>
+      style={({ pressed }) => [s.thumb, { width: size, height: size, opacity: pressed ? 0.8 : 1 }, selected ? { borderColor: T.accent, borderWidth: 3 } : null]}>
       <Image source={{ uri: art.thumbUri }} style={{ flex: 1, borderRadius: 8 }} contentFit={fill ? 'cover' : 'contain'} transition={150} recyclingKey={art.id} />
       {showFav && art.favorite ? (
         <View style={[s.mark, { top: 6, right: 6 }]}>
@@ -119,6 +123,11 @@ export function ArtThumb({
       {art.voiceUri ? (
         <View style={[s.mark, { bottom: 6, right: 6 }]}>
           <Icon name="mic" size={12} color={T.accent} />
+        </View>
+      ) : null}
+      {selected !== undefined ? (
+        <View style={{ position: 'absolute', top: 6, left: 6 }}>
+          <Icon name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={selected ? T.accent : '#FFFFFF'} />
         </View>
       ) : null}
     </Pressable>
