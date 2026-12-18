@@ -25,6 +25,9 @@ export function canAddChild(count: number, plus: boolean): boolean {
 /** 作品集（PDF）1冊に入れる作品の上限（端末のメモリを守るため） */
 export const BOOK_MAX = 100;
 
+/** 年額プランの無料体験の日数（App Store Connect の「お試しオファー」と必ず合わせる） */
+export const TRIAL_DAYS = 7;
+
 export const PLUS_FEATURES = [
   { title: '作品集（PDF）', body: '1年分の作品を、表紙つきの作品集にまとめます。印刷したり、祖父母に送ったりできます' },
   { title: 'お子さま3人以上', body: '無料では2人まで。きょうだいが多くても全員の記録を残せます' },

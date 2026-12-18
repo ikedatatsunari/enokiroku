@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { bookHtml, yearsWithWorks } from '../src/lib/book.ts';
-import { canAddChild, FREE_CHILD_LIMIT, PLAN_ID, PLUS_ALL_IDS } from '../src/lib/plus.ts';
+import { canAddChild, FREE_CHILD_LIMIT, PLAN_ID, PLUS_ALL_IDS, TRIAL_DAYS } from '../src/lib/plus.ts';
 
 test('無料ではお子さま2人まで、Plus なら何人でも', () => {
   assert.equal(FREE_CHILD_LIMIT, 2);
@@ -39,4 +39,8 @@ test('作品集：表紙＋1作品1ページ、文字はエスケープする', 
 
 test('作品のある年は新しい順・重複なし', () => {
   assert.deepEqual(yearsWithWorks(['2024-01-02', '2026-03-01', '2024-12-31', '2025-05-05']), ['2026', '2025', '2024']);
+});
+
+test('年額の無料体験は7日間', () => {
+  assert.equal(TRIAL_DAYS, 7);
 });

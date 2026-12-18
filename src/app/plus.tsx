@@ -6,7 +6,7 @@ import { isTestFlight } from '../../modules/app-env';
 import { Button, Card } from '@/components/ui';
 import { SITE_URL } from '@/lib/config';
 import { usePlusShop } from '@/lib/iap';
-import { FALLBACK_PRICE, PLUS_FEATURES, TERMS_URL, type PlusPlan } from '@/lib/plus';
+import { FALLBACK_PRICE, PLUS_FEATURES, TERMS_URL, TRIAL_DAYS, type PlusPlan } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
@@ -35,7 +35,7 @@ export default function PlusScreen() {
       <View style={{ alignItems: 'center', gap: 6, paddingTop: 8 }}>
         <Text style={{ fontSize: 48 }}>🖍️</Text>
         <Text style={{ fontSize: 26, fontWeight: '900', color: T.text }}>えのきろく Plus</Text>
-        <Text style={{ color: T.sub, textAlign: 'center', lineHeight: 20 }}>残した作品を、もっと形に。{'\n'}いまの機能は、これまでどおり無料で使えます。</Text>
+        <Text style={{ color: T.sub, textAlign: 'center', lineHeight: 20 }}>残した作品を、もっと形に。{'\n'}作品の保存は、無料のまま何枚でもできます。</Text>
       </View>
 
       <Card>
@@ -72,7 +72,7 @@ export default function PlusScreen() {
                     <Text style={{ fontSize: 16, fontWeight: '800', color: T.text }}>{p.label}</Text>
                     {p.id === 'yearly' ? (
                       <Text style={{ fontSize: 11, fontWeight: '800', color: '#FFFFFF', backgroundColor: T.accent, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 8, overflow: 'hidden' }}>
-                        {shop.plans.yearly.trial ? 'おすすめ・無料体験あり' : 'おすすめ'}
+                        {shop.plans.yearly.trial ? `おすすめ・${TRIAL_DAYS}日間無料` : 'おすすめ'}
                       </Text>
                     ) : null}
                   </View>
@@ -83,7 +83,7 @@ export default function PlusScreen() {
             );
           })}
           <Button
-            title={trial ? '無料体験をはじめる' : plan === 'lifetime' ? '買い切りで購入' : plan === 'yearly' ? '年額ではじめる' : '月額ではじめる'}
+            title={trial ? `${TRIAL_DAYS}日間の無料体験をはじめる` : plan === 'lifetime' ? '買い切りで購入' : plan === 'yearly' ? '年額ではじめる' : '月額ではじめる'}
             disabled={!shop.available || shop.busy}
             onPress={() => shop.buy(plan)}
           />
@@ -94,7 +94,7 @@ export default function PlusScreen() {
 
       {shop.message ? <Text style={{ color: T.text, textAlign: 'center', lineHeight: 20 }}>{shop.message}</Text> : null}
       <Text style={{ color: T.sub, fontSize: 12, lineHeight: 18 }}>
-        お支払いは Apple ID に請求されます。年額・月額は自動更新の購読で、期間が終わる24時間前までに解約しない限り、同じ料金で自動的に更新されます。解約は iPhone の「設定」→ Apple ID →「サブスクリプション」からいつでもできます。買い切りは一度の支払いで、自動更新はありません。機種変更後も、同じ Apple ID で「購入を復元」すると引き続き使えます。
+        お支払いは Apple ID に請求されます。{shop.plans.yearly.trial ? `年額プランは、はじめての方は${TRIAL_DAYS}日間無料で、無料期間が終わる24時間前までに解約しない限り、年額料金で自動的に開始します。` : ''}年額・月額は自動更新の購読で、期間が終わる24時間前までに解約しない限り、同じ料金で自動的に更新されます。解約は iPhone の「設定」→ Apple ID →「サブスクリプション」からいつでもできます。買い切りは一度の支払いで、自動更新はありません。機種変更後も、同じ Apple ID で「購入を復元」すると引き続き使えます。
       </Text>
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20 }}>
         <Pressable accessibilityRole="link" onPress={() => Linking.openURL(TERMS_URL)} hitSlop={8}>
