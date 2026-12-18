@@ -1,0 +1,29 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>サポート｜えのきろく</title><link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.png"></head><body><div class="wrap">
+<header><img src="/icon.png" alt=""><a href="/">えのきろく</a><nav><a href="/support/">サポート</a><a href="/privacy/">プライバシー</a></nav></header>
+<h1>サポート</h1>
+<h2>よくある質問</h2>
+<div class="card">
+<p><b>スキャンで紙の形がうまく補正されません</b><br>明るい場所で、絵より少し大きめに背景が入るように撮ってください。スキャンの画面で四隅の位置を手で直すこともできます。</p>
+<p><b>声メモが聞こえません</b><br>iPhone の音量が0になっていないかご確認ください。声メモはマナーモード中でも再生されます。録音できない場合は、iPhone の「設定」→「えのきろく」でマイクを許可してください。</p>
+<p><b>ウィジェットに作品が出ません</b><br>作品を1つ以上登録してから、アプリを一度開いてください。それでも出ないときは、ウィジェットを一度削除して追加し直してください。</p>
+<p><b>機種変更で作品を引き継げますか</b><br>設定の「バックアップ」でファイルを作り、新しい iPhone で「復元」を行うと引き継げます。作品は端末の中だけに保存されるため、機種変更の前に必ずバックアップを作ってください。</p>
+<p><b>Plus を別の iPhone でも使いたい</b><br>同じ Apple アカウントでサインインした iPhone で、Plus の画面の「購入を復元」を押してください。</p>
+<p><b>Plus の月額・年額を解約したい</b><br>iPhone の「設定」→ 自分の名前 →「サブスクリプション」から解約できます。アプリを削除しただけでは解約になりません。</p>
+</div>
+<h2>お問い合わせ</h2>
+<div class="card">
+<form name="support" method="POST" data-netlify="true" netlify-honeypot="bot-field" action="/thanks">
+<input type="hidden" name="subject" value="えのきろく お問い合わせ (%{submissionId})">
+<p class="hidden"><label>入力しないでください <input name="bot-field"></label></p>
+<label>種類
+<select name="kind"><option>不具合の報告</option><option>ご意見・ご要望</option><option>Plus・お支払いについて</option><option>その他</option></select></label>
+<label>お名前（任意）<input type="text" name="name"></label>
+<label>返信用メールアドレス（返信が必要な場合）<input type="email" name="email"></label>
+<label>お使いのiPhoneとiOSのバージョン（任意）<input type="text" name="device" placeholder="例：iPhone 15 / iOS 26.1"></label>
+<label>内容<textarea name="message" required></textarea></label>
+<button type="submit">送信する</button>
+</form>
+<p class="note">お子さまの写真やお名前は送らないでください。送信内容の取り扱いは<a href="/privacy/">プライバシーポリシー</a>をご覧ください。</p>
+</div>
+<footer>© 2026 えのきろく</footer></div></body></html>

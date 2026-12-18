@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { PlusSync } from '@/lib/iap';
 import { useNotificationRouting } from '@/lib/notification-routing';
 import { StoreProvider, useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
@@ -21,6 +22,7 @@ function Root() {
   return (
     <>
       <StatusBar style="dark" />
+      {ready ? <PlusSync /> : null}
       <Stack
         screenOptions={{
           headerTintColor: T.accent,
@@ -39,6 +41,8 @@ function Root() {
         <Stack.Screen name="compare" options={{ title: 'くらべる' }} />
         <Stack.Screen name="onthisday" options={{ title: '〇年前の今日' }} />
         <Stack.Screen name="backup" options={{ title: 'バックアップ' }} />
+        <Stack.Screen name="plus" options={{ title: '', presentation: 'modal' }} />
+        <Stack.Screen name="book" options={{ title: '作品集（PDF）' }} />
       </Stack>
     </>
   );

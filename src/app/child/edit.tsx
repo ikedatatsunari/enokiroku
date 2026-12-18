@@ -5,6 +5,7 @@ import { Alert, Pressable, ScrollView, Switch, Text, View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { Button, Card, ChildBadge, Field, Label } from '@/components/ui';
 import { formatYMD } from '@/lib/dates';
+import { canAddChild } from '@/lib/plus';
 import { newId, useStore } from '@/lib/store';
 import { CHILD_COLORS, CHILD_EMOJIS, T } from '@/lib/theme';
 
@@ -30,6 +31,11 @@ export default function ChildEdit() {
     const n = name.trim();
     if (!n) {
       Alert.alert('名前（呼び名）を入れてください');
+      return;
+    }
+    // 無料では2人まで（3人目からは Plus）
+    if (!existing && !canAddChild(data.children.length, !!data.plus)) {
+      router.replace('/plus');
       return;
     }
     saveChild({ id: existing?.id ?? newId(), name: n, birthday: hasBirthday ? birthday : undefined, emoji, color });

@@ -58,6 +58,11 @@ export default function Gallery() {
           <View style={{ paddingHorizontal: 16, gap: 10, paddingTop: 8, paddingBottom: 4 }}>
             <TextInput value={q} onChangeText={setQ} placeholder="タイトル・ことばで探す" placeholderTextColor="#BDB3A5" style={[s.input, { paddingVertical: 10 }]} accessibilityLabel="作品を探す" clearButtonMode="while-editing" />
             <ChildFilter value={childId} onChange={setChildId} />
+            {data.artworks.length ? (
+              <Text accessibilityRole="button" onPress={() => router.push(data.plus ? '/book' : '/plus')} style={{ color: T.accent, fontWeight: '700', fontSize: 13 }}>
+                📚 作品集（PDF）にまとめる{data.plus ? '' : '（Plus）'} ›
+              </Text>
+            ) : null}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
               <Chip label="すべて" selected={!kind} onPress={() => setKind(undefined)} />
               <Chip label="♥ お気に入り" selected={kind === 'fav'} onPress={() => setKind('fav')} />

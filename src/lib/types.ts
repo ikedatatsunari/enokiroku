@@ -55,4 +55,8 @@ export type AppData = {
   children: Child[];
   artworks: Artwork[];
   settings: Settings;
+  /** Plus が使える（Apple の購入記録で確認したもの） */
+  plus?: boolean;
+  /** TestFlight 版の「購入せずに試す」でオンにした */
+  plusTest?: boolean;
 };

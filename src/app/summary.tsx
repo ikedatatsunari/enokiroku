@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
@@ -12,11 +12,14 @@ import { ageLabel, monthLabel } from '@/lib/dates';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 
-type Style = 'paper' | 'color' | 'night';
-const STYLES: { id: Style; label: string }[] = [
+type Style = 'paper' | 'color' | 'night' | 'kraft' | 'frame' | 'pastel';
+const STYLES: { id: Style; label: string; plus?: boolean }[] = [
   { id: 'paper', label: '画用紙' },
   { id: 'color', label: 'カラー' },
   { id: 'night', label: 'こくばん' },
+  { id: 'kraft', label: 'クラフト', plus: true },
+  { id: 'frame', label: '額縁', plus: true },
+  { id: 'pastel', label: 'パステル', plus: true },
 ];
 
 export default function Summary() {
@@ -44,7 +47,13 @@ export default function Summary() {
   const cell = (W - 24 * u * 2 - gap * (cols - 1)) / cols;
 
   const pal =
-    style === 'night'
+    style === 'kraft'
+      ? { bg: '#C9A57A', card: '#FFFDF7', text: '#3B2A1A', sub: '#5C4630', accent: '#FFFFFF' }
+      : style === 'frame'
+        ? { bg: '#1F1B18', card: '#F7F1E3', text: '#F2E6C9', sub: '#CDBF9E', accent: '#D9B45A' }
+        : style === 'pastel'
+          ? { bg: '#FDE8EF', card: '#FFFFFF', text: '#5A3E55', sub: '#8E7088', accent: '#8FB8E8' }
+          : style === 'night'
       ? { bg: '#24392F', card: '#2F4A3D', text: '#F4F1E6', sub: '#C9D6C9', accent: '#F5D76E' }
       : style === 'color'
         ? { bg: child?.color ?? kids[0]?.color ?? T.accent, card: '#FFFFFF', text: '#FFFFFF', sub: '#FFFFFFDD', accent: '#FFFFFF' }
@@ -76,7 +85,7 @@ export default function Summary() {
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}>
               {shown.map((a) => (
-                <View key={a.id} style={{ width: cell, height: cols === 1 ? cell * 0.9 : cell, backgroundColor: pal.card, borderRadius: 6 * u, padding: 4 * u, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
+                <View key={a.id} style={{ width: cell, height: cols === 1 ? cell * 0.9 : cell, backgroundColor: pal.card, borderRadius: style === 'frame' ? 0 : style === 'pastel' ? 14 * u : 6 * u, padding: (style === 'frame' ? 6 : 4) * u, borderWidth: style === 'frame' ? 3 * u : 0, borderColor: pal.accent, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 4, shadowOffset: { width: 0, height: 2 } }}>
                   <Image source={{ uri: cols === 1 ? a.photoUri : a.thumbUri }} style={{ flex: 1 }} contentFit="contain" />
                 </View>
               ))}
@@ -92,9 +101,14 @@ export default function Summary() {
 
           <View style={{ gap: 6 }}>
             <Label>デザイン</Label>
-            <View style={{ flexDirection: 'row', gap: 6 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {STYLES.map((x) => (
-                <Chip key={x.id} label={x.label} selected={style === x.id} onPress={() => setStyle(x.id)} />
+                <Chip
+                  key={x.id}
+                  label={x.plus && !data.plus ? `🔒 ${x.label}` : x.label}
+                  selected={style === x.id}
+                  onPress={() => (x.plus && !data.plus ? router.push('/plus') : setStyle(x.id))}
+                />
               ))}
             </View>
           </View>

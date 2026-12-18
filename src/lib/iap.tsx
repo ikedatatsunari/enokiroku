@@ -1,0 +1,148 @@
+import { getAvailablePurchases, useIAP, type Purchase } from 'expo-iap';
+import { useEffect, useRef, useState } from 'react';
+
+import { isTestFlight } from '../../modules/app-env';
+import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, type PlusPlan } from './plus';
+import { useStore } from './store';
+
+const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId) && p.purchaseState !== 'pending');
+
+/** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確認できなければ null */
+async function fetchOwned(): Promise<boolean | null> {
+  try {
+    const list = await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true });
+    return owns(list ?? []);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 起動時と、アプリに戻ったときに購入履歴を確認する。
+ * 見つかれば Plus を有効に、確認できたうえで何もなければ（購読が切れた）無効に戻す。
+ * 通信できないなど確認に失敗したときは変えない。
+ */
+export function PlusSync() {
+  const { setPlus, revokePlus } = useStore();
+  const { connected } = useIAP();
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!connected || asked.current) return;
+    asked.current = true;
+    fetchOwned().then((v) => {
+      if (v === true) setPlus(true);
+      else if (v === false) revokePlus();
+    });
+  }, [connected, setPlus, revokePlus]);
+  return null;
+}
+
+export type PlanInfo = { price: string | null; trial: boolean };
+
+export type PlusShop = {
+  available: boolean;
+  plans: Record<PlusPlan, PlanInfo>;
+  busy: boolean;
+  message: string | null;
+  buy: (plan: PlusPlan) => void;
+  restore: () => void;
+};
+
+const THANKS = 'Plus が使えるようになりました。ありがとうございます！';
+
+export function usePlusShop(): PlusShop {
+  const { setPlus } = useStore();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  /** 購入の直後や「すでに購入済み」のときに、Apple の記録から Plus を有効にする */
+  const confirm = async (okMessage: string, ngMessage: string | null) => {
+    const v = await fetchOwned();
+    if (v) {
+      setPlus(true);
+      setMessage(okMessage);
+    } else if (ngMessage) setMessage(ngMessage);
+    setBusy(false);
+  };
+
+  const iap = useIAP({
+    onPurchaseSuccess: async (purchase) => {
+      if (!PLUS_ALL_IDS.includes(purchase.productId)) return;
+      if (purchase.purchaseState === 'pending') {
+        setBusy(false);
+        setMessage('購入の承認を待っています。承認されると Plus が使えるようになります。');
+        return;
+      }
+      setPlus(true);
+      setMessage(THANKS);
+      setBusy(false);
+      await iap.finishTransaction({ purchase, isConsumable: false }).catch(() => {});
+    },
+    onPurchaseError: (e) => {
+      const code = String(e.code);
+      if (code === 'user-cancelled') return setBusy(false);
+      // すでに持っている（前の購入が画面に反映されていなかった）ときは、記録から有効にする
+      if (code === 'already-owned') return void confirm(THANKS, '購入済みですが、確認できませんでした。「購入を復元」をお試しください。');
+      setBusy(false);
+      // TestFlight 版だけ、原因を調べるためにエラーの内容も出す
+      const detail = isTestFlight() ? `（${code}: ${String(e.message ?? '').slice(0, 120)}）` : '';
+      setMessage(`購入を完了できませんでした。時間をおいてもう一度お試しください。${detail}`);
+    },
+  });
+
+  useEffect(() => {
+    if (!iap.connected) return;
+    iap.fetchProducts({ skus: [PLUS_PRODUCT_ID], type: 'in-app' }).catch(() => {});
+    iap.fetchProducts({ skus: PLUS_SUB_IDS, type: 'subs' }).catch((e: unknown) => {
+      if (isTestFlight()) setMessage(`年額・月額の情報を読み込めませんでした（${String((e as Error)?.message ?? e).slice(0, 120)}）`);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [iap.connected]);
+
+  useEffect(() => {
+    if (owns(iap.availablePurchases)) setPlus(true);
+  }, [iap.availablePurchases, setPlus]);
+
+  const all = [...iap.products, ...iap.subscriptions] as { id: string; displayPrice: string; introductoryPricePaymentModeIOS?: string }[];
+  const info = (plan: PlusPlan): PlanInfo => {
+    const p = all.find((x) => x.id === PLAN_ID[plan]);
+    // 無料体験が使えるか（一度使った人には Apple が出さない）
+    const trial = plan === 'yearly' && !!p && p.introductoryPricePaymentModeIOS === 'free-trial';
+    return { price: p?.displayPrice ?? null, trial };
+  };
+  const plans = { yearly: info('yearly'), monthly: info('monthly'), lifetime: info('lifetime') };
+
+  return {
+    available: iap.connected,
+    /** 値段がまだ届いていなくても購入は試せる（届かない理由は購入時のエラーでわかる） */
+    plans,
+    busy,
+    message,
+    buy: (plan) => {
+      const sku = PLAN_ID[plan];
+      setBusy(true);
+      setMessage(null);
+      const req =
+        plan === 'lifetime'
+          ? iap.requestPurchase({ request: { apple: { sku } }, type: 'in-app' })
+          : iap.requestPurchase({ request: { apple: { sku } }, type: 'subs' });
+      req
+        .then(() => {
+          // 通知が届かなかったときの保険：数秒後に Apple の記録を見て反映する
+          setTimeout(() => void confirm(THANKS, null), 4000);
+        })
+        .catch((e: unknown) => {
+          setBusy(false);
+          if (isTestFlight()) setMessage(`購入を始められませんでした（${String((e as { code?: string })?.code ?? '')}: ${String((e as Error)?.message ?? e).slice(0, 120)}）`);
+        });
+    },
+    restore: () => {
+      setBusy(true);
+      setMessage(null);
+      iap
+        .restorePurchases()
+        .catch(() => {})
+        .then(() => confirm('購入履歴を確認しました。Plus が使えます。', '有効な購入や購読が見つかりませんでした。購入した Apple ID でサインインしているか確かめてください。'));
+    },
+  };
+}

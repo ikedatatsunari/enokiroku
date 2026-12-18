@@ -49,6 +49,9 @@ type Store = {
   toggleFavorite: (id: string) => void;
   setSettings: (p: Partial<Settings>) => void;
   replaceAll: (d: AppData) => void;
+  setPlus: (v: boolean, test?: boolean) => void;
+  /** ストアで有効な購入・購読が見つからなかった（テスト用の Plus はそのまま） */
+  revokePlus: () => void;
 };
 
 const Ctx = createContext<Store | null>(null);
@@ -62,7 +65,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
         if (Platform.OS === 'web' && typeof location !== 'undefined' && location.search.includes('demo')) {
-          setData(demoData());
+          // ?demo=1&plus=1 で Plus を使っている状態を見る（ストア画像用）
+          setData({ ...demoData(), plus: location.search.includes('plus=1') });
           return;
         }
         if (raw) setData(normalize(JSON.parse(raw)));
@@ -136,11 +140,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setData((d) => ({ ...d, settings: { ...d.settings, ...p } }));
   }, []);
 
-  const replaceAll = useCallback((d: AppData) => setData(normalize(d)), []);
+  // バックアップから戻しても、Plus の状態はこの端末のものを使う（購入は Apple の記録で確かめる）
+  const replaceAll = useCallback((d: AppData) => setData((cur) => ({ ...normalize(d), plus: cur.plus, plusTest: cur.plusTest })), []);
+
+  const setPlus = useCallback((v: boolean, test?: boolean) => {
+    setData((d) => (d.plus === v && !test ? d : { ...d, plus: v, plusTest: test ? true : d.plusTest }));
+  }, []);
+
+  const revokePlus = useCallback(() => {
+    setData((d) => (!d.plus || d.plusTest ? d : { ...d, plus: false }));
+  }, []);
 
   const value = useMemo(
-    () => ({ ready, data, saveChild, deleteChild, saveArtworks, deleteArtwork, toggleFavorite, setSettings, replaceAll }),
-    [ready, data, saveChild, deleteChild, saveArtworks, deleteArtwork, toggleFavorite, setSettings, replaceAll],
+    () => ({ ready, data, saveChild, deleteChild, saveArtworks, deleteArtwork, toggleFavorite, setSettings, replaceAll, setPlus, revokePlus }),
+    [ready, data, saveChild, deleteChild, saveArtworks, deleteArtwork, toggleFavorite, setSettings, replaceAll, setPlus, revokePlus],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -7,6 +7,7 @@ import { Chip, ChildBadge, Label, Row } from '@/components/ui';
 import { APP_NAME } from '@/lib/config';
 import { ageLabel, formatYMD } from '@/lib/dates';
 import { ensurePermission } from '@/lib/notifications';
+import { canAddChild, FREE_CHILD_LIMIT } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
 import type { WidgetMode } from '@/lib/types';
@@ -34,6 +35,11 @@ export default function Settings() {
     <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ paddingBottom: 120 }}>
       <TabHeader title="設定" />
       <View style={{ padding: 16, gap: 20 }}>
+        <Group title="Plus">
+          <Row title="えのきろく Plus" sub={data.plus ? 'ご利用中です。ありがとうございます' : '作品集（PDF）・お子さま3人以上・まとめデザイン追加'} onPress={() => router.push('/plus')} />
+          <Row title="作品集（PDF）を作る" sub="1年分の作品を、表紙つきの1冊に" onPress={() => router.push(data.plus ? '/book' : '/plus')} />
+        </Group>
+
         <Group title="お子さま">
           {data.children.map((c) => (
             <Row
@@ -44,7 +50,11 @@ export default function Settings() {
               right={<ChildBadge child={c} size={28} />}
             />
           ))}
-          <Row title="＋ お子さまを追加" onPress={() => router.push('/child/edit')} />
+          <Row
+            title="＋ お子さまを追加"
+            sub={canAddChild(data.children.length, !!data.plus) ? undefined : `無料では${FREE_CHILD_LIMIT}人まで。3人目からは Plus で登録できます`}
+            onPress={() => router.push(canAddChild(data.children.length, !!data.plus) ? '/child/edit' : '/plus')}
+          />
         </Group>
 
         <Group title="ウィジェット">

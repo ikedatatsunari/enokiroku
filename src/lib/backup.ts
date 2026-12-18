@@ -32,6 +32,9 @@ export async function exportBackup(data: AppData, onProgress?: (done: number, to
   try {
     const meta: AppData = {
       ...data,
+      // Plus は購入した Apple ID にひもづくので、バックアップには入れない
+      plus: undefined,
+      plusTest: undefined,
       artworks: data.artworks.map((a) => ({
         ...a,
         photoUri: `art/${fileName(a.photoUri)}`,

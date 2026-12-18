@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
 
 import { Chip } from '@/components/ui';
+import { canAddChild } from '@/lib/plus';
 import { useStore } from '@/lib/store';
 
 /** 子どもの切り替え（「みんな」つき） */
@@ -14,7 +15,7 @@ export function ChildFilter({ value, onChange, all = true, add = false }: { valu
       {data.children.map((c) => (
         <Chip key={c.id} label={`${c.emoji} ${c.name}`} color={c.color} selected={value === c.id} onPress={() => onChange(c.id)} />
       ))}
-      {add ? <Chip label="＋ 追加" selected={false} onPress={() => router.push('/child/edit')} /> : null}
+      {add ? <Chip label="＋ 追加" selected={false} onPress={() => router.push(canAddChild(data.children.length, !!data.plus) ? '/child/edit' : '/plus')} /> : null}
     </ScrollView>
   );
 }
