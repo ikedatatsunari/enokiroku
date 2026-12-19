@@ -39,6 +39,9 @@ function hermesVersion() {
 
 /** expo-image は画像の部品（SDWebImage など）を作り置き（prebuilt）で入れるため、Podfile.lock に出てこない。版は spm.config.json にある */
 function expoImageVersion(product) {
+  // package.json で expo-image を元のコードから組み立てる設定なら、作り置きの版は使われない（CocoaPods の版になる）
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  if ((pkg.expo?.autolinking?.ios?.buildFromSource ?? []).includes('expo-image')) return undefined;
   const f = 'node_modules/expo-image/spm.config.json';
   if (!existsSync(f)) return undefined;
   for (const p of JSON.parse(readFileSync(f, 'utf8')).products ?? []) {
@@ -75,4 +78,14 @@ export function resolveNative(list, lock = readPodLock()) {
     const tag = e.tag.replaceAll('{version}', version);
     return { ...e, version, tag, from, url: e.url.replaceAll('{tag}', tag) };
   });
+}
+
+/** 「1.3.2」のような版を比べる（a が b より古ければ負） */
+export function compareVersions(a, b) {
+  const pa = String(a).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  const pb = String(b).split(/[.-]/).map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    if ((pa[i] ?? 0) !== (pb[i] ?? 0)) return (pa[i] ?? 0) - (pb[i] ?? 0);
+  }
+  return 0;
 }

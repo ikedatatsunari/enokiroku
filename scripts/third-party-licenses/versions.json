@@ -8,12 +8,12 @@
   "fast_float.txt": "8.0.0",
   "socketrocket.txt": "0.7.1",
   "openiap.txt": "4.4.1",
-  "sdwebimage.txt": "5.21.6",
-  "sdwebimage-avif.txt": "0.12.0",
-  "sdwebimage-svg.txt": "1.8.0",
-  "sdwebimage-webp.txt": "0.15.0",
+  "sdwebimage.txt": "5.21.7",
+  "sdwebimage-avif.txt": "0.11.1",
+  "sdwebimage-svg.txt": "1.7.0",
+  "sdwebimage-webp.txt": "0.14.6",
   "libavif.txt": "1.0.0",
   "dav1d.txt": "1.2.0",
-  "libwebp.txt": "1.1.0",
-  "libwebp-patents.txt": "1.1.0"
+  "libwebp.txt": "1.6.0",
+  "libwebp-patents.txt": "1.6.0"
 }

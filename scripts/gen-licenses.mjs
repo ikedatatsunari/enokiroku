@@ -10,7 +10,7 @@ import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { LOCK, readPodLock, resolveNative } from './native-versions.mjs';
+import { compareVersions, LOCK, readPodLock, resolveNative } from './native-versions.mjs';
 
 const OK = /^\(?(MIT|ISC|Apache-2\.0|BSD-[23]-Clause|0BSD|BSL-1\.0|Unlicense|CC0-1\.0|BlueOak-1\.0\.0)((\s+(OR|AND)\s+)(MIT|ISC|Apache-2\.0|BSD-[23]-Clause|0BSD|CC0-1\.0|OFL-1\.1|GPL-2\.0))*\)?$/;
 const env = { ...process.env, EXPO_OFFLINE: '1', CI: '1' };
@@ -78,6 +78,9 @@ const lock = readPodLock();
 const fetched = JSON.parse(readFileSync('scripts/third-party-licenses/versions.json', 'utf8'));
 for (const e of resolveNative(extra.native, lock)) {
   if (!OK.test(e.license)) bad.push(e);
+  if (e.minVersion && compareVersions(e.version, e.minVersion) < 0) {
+    bad.push({ name: e.name, reason: `${e.version}（${e.from}）は ${e.minVersion} より古い。既知の脆弱性の修正が入っていない版` });
+  }
   if (fetched[e.file] !== e.version) {
     bad.push({ name: e.name, reason: `全文は ${fetched[e.file]} の版、アプリに入るのは ${e.version}（${e.from}）。node scripts/fetch-licenses.mjs${lock ? ` --lock ${LOCK}` : ''} で取り直す` });
   }
@@ -85,7 +88,7 @@ for (const e of resolveNative(extra.native, lock)) {
 }
 console.log(lock ? `iOS 部品の版は ${LOCK} から読みました` : `${LOCK} がないので、iOS 部品は推定の版を使います`);
 if (bad.length) {
-  console.error('商用利用を確認できない・全文がない・版が合わないもの:', bad);
+  console.error('商用利用を確認できない・全文がない・版が合わない・古すぎるもの:', bad);
   process.exit(1);
 }
 

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 // @ts-expect-error 型のない .mjs（ライセンス生成スクリプトの部品）
-import { readPodLock, resolveNative } from '../scripts/native-versions.mjs';
+import { compareVersions, readPodLock, resolveNative } from '../scripts/native-versions.mjs';
 
 const LOCK = `PODS:
   - boost (1.84.0)
@@ -59,8 +59,15 @@ test('Podfile.lock の版でタグと URL を作り、なければ推定の版�
   assert.equal(resolveNative(list, null)[0].version, '5.21.7');
 });
 
-test('expo-image の画像部品は、作り置きの版（spm.config.json）を使う', () => {
-  const [e] = resolveNative([{ name: 'SDWebImage', pod: 'SDWebImage', versionFrom: 'expo-image', spmProduct: 'SDWebImage', version: '0.0.0', tag: '{version}', url: 'https://x/{tag}', license: 'MIT', file: 'a' }], new Map());
-  assert.equal(e.from, 'expo-image');
-  assert.match(e.version, /^\d+\.\d+\.\d+$/);
+test('expo-image を元のコードから組み立てる設定なら、作り置きの版ではなく Podfile.lock か推定の版を使う', () => {
+  const entry = { name: 'libwebp', pod: 'libwebp', versionFrom: 'expo-image', spmProduct: 'libwebp', version: '1.6.0', tag: 'v{version}', url: 'https://x/{tag}', license: 'BSD-3-Clause', file: 'a' };
+  assert.equal(resolveNative([entry], new Map())[0].from, '推定');
+  assert.equal(resolveNative([entry], new Map([['libwebp', '1.6.0']]))[0].from, 'Podfile.lock');
+});
+
+test('版の比較（libwebp は 1.3.2 より古いと止める）', () => {
+  assert.ok(compareVersions('1.1.0', '1.3.2') < 0);
+  assert.ok(compareVersions('1.6.0', '1.3.2') > 0);
+  assert.equal(compareVersions('1.3.2', '1.3.2'), 0);
+  assert.ok(compareVersions('1.10.0', '1.9.9') > 0);
 });
