@@ -140,3 +140,11 @@ npx expo install <pkg>           # 依存の追加は必ずこれで（SDK に�
 - 効能をうたう表現（「才能が伸びる」など）は使わない
 - 子ども向けアプリではなく、親向けのアプリとして審査に出す
   - Kids カテゴリにすると、制約が増えるため
+
+## 10. 素材とライセンスの作り方
+
+- 絵はすべて自作のスクリプトで描く（外部の画像・AI 生成物は使わない）
+  - 見本の絵 `python3 scripts/gen-demo.py`、アイコン `python3 scripts/gen-icon.py`、アプリの中のクレヨンの絵 `python3 scripts/gen-illust.py`
+- ライセンス画面のデータ `node scripts/gen-licenses.mjs`（依存を増やしたら必ず実行。商用利用を確認できないライセンスがあると止まる）
+  - iOS のネイティブ部品など node_modules の外のものは `scripts/third-party-licenses.json` に書き、`node scripts/fetch-licenses.mjs` で全文を取る
+- 背景を白くした写真の元は `orig/` に残し、`originalUri` で戻せる。バックアップにも入る
