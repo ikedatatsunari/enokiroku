@@ -24,6 +24,8 @@ export type Artwork = {
   photoUri: string;
   /** 一覧用の小さい画像（長辺480px） */
   thumbUri: string;
+  /** 背景を白くする前の元の写真（白くしたときだけ。戻すときに使う） */
+  originalUri?: string;
   /** ウィジェット用（App Group 内、長辺360px） */
   widgetUri?: string;
   /** 本人の声のメモ */

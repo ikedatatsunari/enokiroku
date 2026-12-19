@@ -86,24 +86,48 @@ export async function storeArtwork(id: string, uri: string, fileId: string = id)
   const w = probe.width;
   const h = probe.height;
   const big = await resize(probe.uri, 1600, 0.86, w, h);
-  const thumb = await resize(probe.uri, 480, 0.8, w, h);
   const photo = new File(dir('art'), `${fileId}.jpg`);
-  const th = new File(dir('thumb'), `${fileId}.jpg`);
   if (photo.exists) photo.delete();
-  if (th.exists) th.delete();
   new File(big.uri).copy(photo);
+  const small = await storeSmall(probe.uri, fileId, w, h);
+  return { photoUri: photo.uri, width: big.width, height: big.height, ...small };
+}
+
+/** 一覧用とウィジェット用の小さい画像を作る */
+async function storeSmall(srcUri: string, fileId: string, w: number, h: number) {
+  const thumb = await resize(srcUri, 480, 0.8, w, h);
+  const th = new File(dir('thumb'), `${fileId}.jpg`);
+  if (th.exists) th.delete();
   new File(thumb.uri).copy(th);
 
   let widgetUri: string | undefined;
   const wdir = widgetDir();
   if (wdir) {
-    const small = await resize(probe.uri, 360, 0.8, w, h);
+    const small = await resize(srcUri, 360, 0.8, w, h);
     const wf = new File(wdir, `${fileId}.jpg`);
     if (wf.exists) wf.delete();
     new File(small.uri).copy(wf);
     widgetUri = wf.uri;
   }
-  return { photoUri: photo.uri, thumbUri: th.uri, widgetUri, width: big.width, height: big.height };
+  return { thumbUri: th.uri, widgetUri };
+}
+
+/** 背景を白くする前の写真を、別の場所にそのまま（縮めずに）取っておく */
+export function keepOriginal(photoUri: string): string {
+  const name = photoUri.split('/').pop() ?? `${Date.now()}.jpg`;
+  const f = new File(dir('orig'), name);
+  if (!f.exists) new File(photoUri).copy(f);
+  return f.uri;
+}
+
+/** 取っておいた元の写真に戻す。写真は再圧縮せずにそのまま使い、一覧用とウィジェット用だけ作り直す */
+export async function restoreOriginal(originalUri: string, fileId: string) {
+  const probe = await ImageManipulator.manipulate(originalUri).renderAsync();
+  const photo = new File(dir('art'), `${fileId}.jpg`);
+  if (photo.exists) photo.delete();
+  new File(originalUri).copy(photo);
+  const small = await storeSmall(originalUri, fileId, probe.width, probe.height);
+  return { photoUri: photo.uri, width: probe.width, height: probe.height, ...small };
 }
 
 /** 声のメモを保存場所へ移す */
@@ -126,7 +150,7 @@ export function deleteFileQuietly(uri?: string) {
 /** 端末内の保存先（アプリを入れ直すとパスの先頭が変わるため、ファイル名から今のパスを作り直す） */
 export function resolveUri(uri: string | undefined): string | undefined {
   if (!uri) return uri;
-  const m = uri.match(/\/(art|thumb|voice)\/([^/]+)$/);
+  const m = uri.match(/\/(art|thumb|voice|orig)\/([^/]+)$/);
   if (!m) return uri;
   return new File(dir(m[1]), m[2]).uri;
 }

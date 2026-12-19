@@ -41,6 +41,7 @@ export async function exportBackup(data: AppData, onProgress?: (done: number, to
         thumbUri: `thumb/${fileName(a.thumbUri)}`,
         widgetUri: undefined,
         voiceUri: a.voiceUri ? `voice/${fileName(a.voiceUri)}` : undefined,
+        originalUri: a.originalUri ? `orig/${fileName(a.originalUri)}` : undefined,
       })),
     };
     add('data.json', strToU8(JSON.stringify(meta)));
@@ -51,6 +52,7 @@ export async function exportBackup(data: AppData, onProgress?: (done: number, to
         ['art', a.photoUri],
         ['thumb', a.thumbUri],
         ['voice', a.voiceUri],
+        ['orig', a.originalUri],
       ] as const) {
         if (!uri) continue;
         const f = new File(uri);
@@ -96,7 +98,7 @@ export async function importBackup(current: AppData, onProgress?: (msg: string) 
         return;
       }
       const [folder, file] = name.split('/');
-      if (!file || !['art', 'thumb', 'voice'].includes(folder)) return;
+      if (!file || !['art', 'thumb', 'voice', 'orig'].includes(folder)) return;
       const d = new Directory(Paths.document, folder);
       if (!d.exists) d.create({ intermediates: true });
       const target = new File(d, file);
@@ -141,10 +143,11 @@ export async function importBackup(current: AppData, onProgress?: (msg: string) 
       photoUri: docs + a.photoUri,
       thumbUri: docs + a.thumbUri,
       voiceUri: a.voiceUri ? docs + a.voiceUri : undefined,
+      originalUri: a.originalUri ? docs + a.originalUri : undefined,
     };
     // ウィジェット用の小さな画像は作り直す
     try {
-      const s = await storeArtwork(a.id, art.photoUri);
+      const s = await storeArtwork(a.id, art.photoUri, fileName(a.photoUri)?.replace(/\.jpg$/, '') ?? a.id);
       art.widgetUri = s.widgetUri;
     } catch {
       // 画像がない作品はそのまま

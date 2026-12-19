@@ -9,7 +9,7 @@ import { Button, ChildBadge } from '@/components/ui';
 import { VoicePlayer } from '@/components/voice';
 import { kindOf } from '@/lib/art';
 import { ageLabel, formatJP } from '@/lib/dates';
-import { deleteFileQuietly, storeArtwork } from '@/lib/photos';
+import { deleteFileQuietly, keepOriginal, restoreOriginal, storeArtwork } from '@/lib/photos';
 import { saveToPhotos, shareImage } from '@/lib/share';
 import { useStore } from '@/lib/store';
 import { F, T } from '@/lib/theme';
@@ -62,7 +62,8 @@ export default function ArtDetail() {
   const makeWhite = async () => {
     setWhite('busy');
     try {
-      setWhite(await cutoutOnWhite(art.photoUri));
+      // 2回目以降も元の写真から切り抜く（白くした写真をさらに加工して画質が落ちないように）
+      setWhite(await cutoutOnWhite(art.originalUri ?? art.photoUri));
     } catch (e) {
       setWhite(undefined);
       Alert.alert('背景を白くできませんでした', e instanceof Error ? e.message : '');
@@ -74,9 +75,11 @@ export default function ArtDetail() {
     const tmp = white.uri;
     setWhite('busy');
     try {
+      // 元の写真は別に取っておき、あとで「元の写真に戻す」で戻せるようにする
+      const originalUri = art.originalUri ?? keepOriginal(art.photoUri);
       const stored = await storeArtwork(art.id, tmp, `${art.id}-w${Date.now().toString(36)}`);
       const old = art;
-      saveArtworks([{ ...art, ...stored }]);
+      saveArtworks([{ ...art, ...stored, originalUri }]);
       deleteFileQuietly(old.photoUri);
       deleteFileQuietly(old.thumbUri);
       deleteFileQuietly(old.widgetUri);
@@ -87,6 +90,33 @@ export default function ArtDetail() {
     } finally {
       deleteFileQuietly(tmp);
     }
+  };
+
+  const restore = () => {
+    const originalUri = art.originalUri;
+    if (!originalUri) return;
+    Alert.alert('元の写真に戻しますか？', '背景を白くする前の写真に戻します。', [
+      { text: 'やめる', style: 'cancel' },
+      {
+        text: '元に戻す',
+        onPress: async () => {
+          setWhite('busy');
+          try {
+            const stored = await restoreOriginal(originalUri, `${art.id}-o${Date.now().toString(36)}`);
+            const old = art;
+            saveArtworks([{ ...art, ...stored, originalUri: undefined }]);
+            deleteFileQuietly(old.photoUri);
+            deleteFileQuietly(old.thumbUri);
+            deleteFileQuietly(old.widgetUri);
+            deleteFileQuietly(originalUri);
+          } catch (e) {
+            Alert.alert('元に戻せませんでした', e instanceof Error ? e.message : '');
+          } finally {
+            setWhite(undefined);
+          }
+        },
+      },
+    ]);
   };
 
   const closeWhite = () => {
@@ -165,6 +195,7 @@ export default function ArtDetail() {
         {art.kind === 'craft' && canCutout() ? (
           <Button title={white === 'busy' ? '背景を白くしています…' : '背景を白くする'} icon="color-wand-outline" kind="secondary" disabled={white === 'busy'} onPress={makeWhite} />
         ) : null}
+        {art.originalUri ? <Button title="元の写真に戻す" icon="arrow-undo-outline" kind="ghost" disabled={white === 'busy'} onPress={restore} /> : null}
       </ScrollView>
       <Modal visible={!!white && white !== 'busy'} animationType="slide" presentationStyle="pageSheet" onRequestClose={closeWhite}>
         {white && white !== 'busy' ? (
@@ -175,7 +206,7 @@ export default function ArtDetail() {
             <View style={{ flex: 1, backgroundColor: '#FFF', borderRadius: 16, borderWidth: 1, borderColor: T.line, padding: 8 }}>
               <Image source={{ uri: white.uri }} style={{ flex: 1 }} contentFit="contain" accessibilityLabel="背景を白くした作品" />
             </View>
-            <Text style={{ color: T.sub, fontSize: 12, textAlign: 'center' }}>保存すると、この作品の写真がこちらに置きかわります。元の写真は残りません。</Text>
+            <Text style={{ color: T.sub, fontSize: 12, textAlign: 'center' }}>保存すると、この作品の写真がこちらに置きかわります。元の写真は残るので、あとで戻せます。</Text>
             <Button title="この写真にする" icon="checkmark" onPress={saveWhite} />
             <Button title="やめる" kind="ghost" onPress={closeWhite} />
           </View>

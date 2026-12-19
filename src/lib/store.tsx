@@ -35,6 +35,7 @@ export function normalize(raw: Partial<AppData>): AppData {
       photoUri: resolveUri(a.photoUri) ?? a.photoUri,
       thumbUri: resolveUri(a.thumbUri) ?? a.thumbUri,
       voiceUri: resolveUri(a.voiceUri),
+      originalUri: resolveUri(a.originalUri),
     })),
   };
 }
@@ -128,6 +129,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       deleteFileQuietly(a?.thumbUri);
       deleteFileQuietly(a?.widgetUri);
       deleteFileQuietly(a?.voiceUri);
+      deleteFileQuietly(a?.originalUri);
       return { ...d, artworks: d.artworks.filter((x) => x.id !== id) };
     });
   }, []);
