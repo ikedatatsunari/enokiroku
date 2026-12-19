@@ -9,6 +9,8 @@ export type TrialPurchase = {
   renewalInfoIOS?: { willAutoRenew: boolean } | null;
 };
 
+const HOUR = 3_600_000;
+
 /** 何日前に知らせるか */
 export const TRIAL_NOTICE_DAYS = 2;
 
@@ -29,9 +31,33 @@ export function trialEndsAt(purchases: readonly TrialPurchase[], now: number): n
   return undefined;
 }
 
-/** お知らせを出す日時：終わる2日前の19時（もう過ぎていれば undefined） */
+/**
+ * お知らせを出す日時：終わる2日前の19時（もう過ぎていれば undefined）。
+ * Apple の決まりで解約できるのは「終わる24時間前まで」なので、お知らせから解約の締め切りまでに
+ * 半日もない（終わるのが深夜・早朝の）ときは、もう1日早く知らせる。
+ */
 export function trialNoticeAt(endsAt: number, now: number): Date | undefined {
   const end = new Date(endsAt);
-  const at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - TRIAL_NOTICE_DAYS, 19, 0, 0);
+  let at = new Date(end.getFullYear(), end.getMonth(), end.getDate() - TRIAL_NOTICE_DAYS, 19, 0, 0);
+  if (cancelBy(endsAt) - at.getTime() < 12 * HOUR) at = new Date(at.getFullYear(), at.getMonth(), at.getDate() - 1, 19, 0, 0);
   return at.getTime() > now ? at : undefined;
+}
+
+/** 料金がかからないように解約できる締め切り（Apple の決まりで、終わる24時間前） */
+export function cancelBy(endsAt: number): number {
+  return endsAt - 24 * HOUR;
+}
+
+/** 「12月24日 10:30」の形 */
+export function formatDateTime(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+/** お知らせの文面 */
+export function trialNoticeText(endsAt: number): { title: string; body: string } {
+  return {
+    title: 'えのきろく Plus の無料体験が、もうすぐ終わります',
+    body: `${formatDateTime(endsAt)}から年額プランの料金がかかります。続けない場合は、終わる24時間前の${formatDateTime(cancelBy(endsAt))}までに、iPhone の「設定」→ Apple ID →「サブスクリプション」から解約できます。`,
+  };
 }

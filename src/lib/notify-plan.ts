@@ -1,5 +1,5 @@
 import { formatYMD, monthLabel, prevMonthKey } from './dates.ts';
-import { trialNoticeAt } from './trial.ts';
+import { trialNoticeAt, trialNoticeText } from './trial.ts';
 import type { AppData } from './types.ts';
 
 export type Planned = { at: Date; title: string; body: string; data: Record<string, string> };
@@ -20,11 +20,9 @@ export function planNotifications(data: AppData, now: Date): Planned[] {
   const ends = data.settings.trialEndsAt;
   const notice = ends && data.plus ? trialNoticeAt(ends, now.getTime()) : undefined;
   if (ends && notice) {
-    const d = new Date(ends);
     out.push({
       at: notice,
-      title: 'えのきろく Plus の無料体験は、あと2日で終わります',
-      body: `${d.getMonth() + 1}月${d.getDate()}日から年額プランの料金がかかります。続けない場合は、それまでに iPhone の「設定」から解約できます。`,
+      ...trialNoticeText(ends),
       data: { url: '/plus' },
     });
   }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 
 import { planNotifications } from '../src/lib/notify-plan.ts';
 import { PLUS_MONTHLY_ID, PLUS_YEARLY_ID } from '../src/lib/plus.ts';
-import { trialEndsAt, trialNoticeAt, type TrialPurchase } from '../src/lib/trial.ts';
+import { cancelBy, trialEndsAt, trialNoticeAt, trialNoticeText, type TrialPurchase } from '../src/lib/trial.ts';
 import type { AppData } from '../src/lib/types.ts';
 
 const DAY = 86_400_000;
@@ -39,6 +39,20 @@ test('お知らせは終わる2日前の19時', () => {
   assert.equal(trialNoticeAt(new Date(2026, 11, 19, 10, 0).getTime(), now), undefined);
 });
 
+test('深夜に終わるときは、解約の締め切りまで半日以上あるよう1日早く知らせる', () => {
+  const ends = new Date(2026, 11, 25, 0, 30).getTime();
+  const at = trialNoticeAt(ends, now);
+  assert.deepEqual(at, new Date(2026, 11, 22, 19, 0, 0));
+  assert.ok(cancelBy(ends) - at!.getTime() >= 12 * 3_600_000);
+});
+
+test('文面に、料金がかかる日時と Apple の「24時間前まで」の締め切りを日時で書く', () => {
+  const { title, body } = trialNoticeText(new Date(2026, 11, 25, 10, 30).getTime());
+  assert.match(body, /12月25日 10:30から/);
+  assert.match(body, /24時間前の12月24日 10:30までに/);
+  assert.doesNotMatch(title + body, /才能|伸び/);
+});
+
 const base = (settings: Partial<AppData['settings']>, plus = true): AppData => ({
   version: 1,
   children: [],
@@ -52,7 +66,7 @@ test('通知の一覧に無料体験のお知らせが入る（ほかの通知�
   const plan = planNotifications(base({ trialEndsAt: ends }), new Date(now));
   assert.equal(plan.length, 1);
   assert.deepEqual(plan[0].at, new Date(2026, 11, 23, 19, 0, 0));
-  assert.match(plan[0].body, /12月25日から/);
+  assert.match(plan[0].body, /12月25日 10:30から/);
   assert.doesNotMatch(plan[0].title + plan[0].body, /才能|伸び/);
 });
 

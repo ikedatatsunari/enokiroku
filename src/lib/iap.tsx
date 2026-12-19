@@ -1,5 +1,6 @@
 import { getAvailablePurchases, useIAP, type Purchase } from 'expo-iap';
 import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { isTestFlight } from '../../modules/app-env';
 import { ensurePermission } from './notifications';
@@ -31,20 +32,42 @@ async function fetchOwned(): Promise<boolean | null> {
 export function PlusSync() {
   const { data, setPlus, revokePlus, setSettings } = useStore();
   const { connected } = useIAP();
-  const asked = useRef(false);
-  const knownTrial = data.settings.trialEndsAt;
+  // 最新の値を、AppState の通知の中から読めるようにしておく
+  const latest = useRef({ knownTrial: data.settings.trialEndsAt, setPlus, revokePlus, setSettings });
   useEffect(() => {
-    if (!connected || asked.current) return;
-    asked.current = true;
-    fetchActive().then((list) => {
-      if (!list) return;
-      if (owns(list)) setPlus(true);
-      else revokePlus();
-      // 無料体験中かどうかを Apple の記録で更新（解約したら終了前のお知らせも消える）
-      const ends = trialEndsAt(list, Date.now());
-      if (ends !== knownTrial) setSettings({ trialEndsAt: ends });
+    latest.current = { knownTrial: data.settings.trialEndsAt, setPlus, revokePlus, setSettings };
+  });
+  useEffect(() => {
+    if (!connected) return;
+    let checking = false;
+    let lastAt = 0;
+    const check = () => {
+      const t = Date.now();
+      // アプリの切り替えを何度もくり返したときに問い合わせすぎないよう、30秒は空ける
+      if (checking || t - lastAt < 30_000) return;
+      checking = true;
+      lastAt = t;
+      fetchActive()
+        .then((list) => {
+          if (!list) return;
+          const l = latest.current;
+          if (owns(list)) l.setPlus(true);
+          else l.revokePlus();
+          // 無料体験中かどうかを Apple の記録で更新（解約したら終了前のお知らせも消える）
+          const ends = trialEndsAt(list, Date.now());
+          if (ends !== l.knownTrial) l.setSettings({ trialEndsAt: ends });
+        })
+        .finally(() => {
+          checking = false;
+        });
+    };
+    check();
+    // 「設定」アプリで解約してから戻ってきたときなども、すぐ反映する
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') check();
     });
-  }, [connected, setPlus, revokePlus, setSettings, knownTrial]);
+    return () => sub.remove();
+  }, [connected]);
   return null;
 }
 
