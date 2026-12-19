@@ -1,5 +1,5 @@
 # iOS をGitHubのMacでビルドする（EASのクラウドビルド枠を使わない）
-# ios-build ブランチに push すると動く。できた .ipa は下書きリリースに置き、TestFlightへの送信はClaude側で行う
+# ios-build（または ios-build-なにか）ブランチに push すると動く。できた .ipa と Podfile.lock は下書きリリースに置き、TestFlightへの送信はClaude側で行う
 # 必要なSecrets: EXPO_TOKEN（Expoのアクセストークン）
 name: iOS build
 
@@ -40,18 +40,32 @@ jobs:
           npm install -g eas-cli@latest
 
       - name: Build (local on this Mac)
+        env:
+          # ビルドの作業フォルダを残し、実際に入った iOS 部品の版（Podfile.lock）を取り出せるようにする
+          EAS_LOCAL_BUILD_WORKINGDIR: ${{ runner.temp }}/eas-work
+          EAS_LOCAL_BUILD_SKIP_CLEANUP: '1'
         run: eas build -p ios --profile production --local --non-interactive --output "$RUNNER_TEMP/app.ipa"
+
+      - name: Keep Podfile.lock
+        if: always()
+        run: |
+          LOCK=$(find "$RUNNER_TEMP/eas-work" -path '*/ios/Podfile.lock' 2>/dev/null | head -1)
+          if [ -n "$LOCK" ]; then cp "$LOCK" "$RUNNER_TEMP/Podfile.lock"; echo "Podfile.lock: $LOCK"; else echo "Podfile.lock が見つかりません"; fi
 
       - name: Put the ipa in a draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           VER=$(node -p "require('./app.json').expo.version")
-          gh release create "ios-${VER}-run${GITHUB_RUN_NUMBER}" "$RUNNER_TEMP/app.ipa" --draft --target "$GITHUB_SHA" --title "iOS ${VER} (run ${GITHUB_RUN_NUMBER})" --notes "commit ${GITHUB_SHA}"
+          FILES="$RUNNER_TEMP/app.ipa"
+          if [ -f "$RUNNER_TEMP/Podfile.lock" ]; then FILES="$FILES $RUNNER_TEMP/Podfile.lock"; fi
+          gh release create "ios-${VER}-run${GITHUB_RUN_NUMBER}" $FILES --draft --target "$GITHUB_SHA" --title "iOS ${VER} (run ${GITHUB_RUN_NUMBER})" --notes "commit ${GITHUB_SHA}"
 
       - name: Report failure
         if: failure()
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "ios-failed-run${GITHUB_RUN_NUMBER}" --draft --target "$GITHUB_SHA" --title "FAILED run ${GITHUB_RUN_NUMBER}" --notes "https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" || true
+          FILES=""
+          if [ -f "$RUNNER_TEMP/Podfile.lock" ]; then FILES="$RUNNER_TEMP/Podfile.lock"; fi
+          gh release create "ios-failed-run${GITHUB_RUN_NUMBER}" $FILES --draft --target "$GITHUB_SHA" --title "FAILED run ${GITHUB_RUN_NUMBER}" --notes "https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" || true
