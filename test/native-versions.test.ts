@@ -58,3 +58,9 @@ test('Podfile.lock の版でタグと URL を作り、なければ推定の版�
   );
   assert.equal(resolveNative(list, null)[0].version, '5.21.7');
 });
+
+test('expo-image の画像部品は、作り置きの版（spm.config.json）を使う', () => {
+  const [e] = resolveNative([{ name: 'SDWebImage', pod: 'SDWebImage', versionFrom: 'expo-image', spmProduct: 'SDWebImage', version: '0.0.0', tag: '{version}', url: 'https://x/{tag}', license: 'MIT', file: 'a' }], new Map());
+  assert.equal(e.from, 'expo-image');
+  assert.match(e.version, /^\d+\.\d+\.\d+$/);
+});

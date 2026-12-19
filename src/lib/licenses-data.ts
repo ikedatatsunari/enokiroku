@@ -524,25 +524,25 @@ export const LIBRARIES: { name: string; version: string; license: string; text: 
  },
  {
   "name": "SDWebImage",
-  "version": "5.21.7",
+  "version": "5.21.6",
   "license": "MIT",
   "text": 42
  },
  {
   "name": "SDWebImageAVIFCoder",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "license": "MIT",
   "text": 43
  },
  {
   "name": "SDWebImageSVGCoder",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "license": "MIT",
   "text": 44
  },
  {
   "name": "SDWebImageWebPCoder",
-  "version": "0.14.6",
+  "version": "0.15.0",
   "license": "MIT",
   "text": 45
  },
@@ -560,13 +560,13 @@ export const LIBRARIES: { name: string; version: string; license: string; text: 
  },
  {
   "name": "libwebp",
-  "version": "1.6.0",
+  "version": "1.1.0",
   "license": "BSD-3-Clause",
   "text": 48
  },
  {
   "name": "libwebp（特許の許諾）",
-  "version": "1.6.0",
+  "version": "1.1.0",
   "license": "BSD-3-Clause",
   "text": 49
  }

@@ -1,6 +1,7 @@
 // iOS のネイティブ部品が、実際にどの版で入るかを決める（gen-licenses.mjs と fetch-licenses.mjs で共通）。
 //   1. ios/Podfile.lock があれば、そこに書かれた版（ビルドで実際に入った版）
-//   2. Hermes は node_modules/react-native/sdks の版ファイル、OpenIAP は expo-iap の openiap-versions.json
+//   2. Hermes は node_modules/react-native/sdks の版ファイル、OpenIAP は expo-iap の openiap-versions.json、
+//      expo-image の画像部品は expo-image の spm.config.json（作り置きの部品の版）
 //   3. どれもなければ scripts/third-party-licenses.json の version（推定の版）
 import { existsSync, readFileSync } from 'node:fs';
 
@@ -36,6 +37,17 @@ function hermesVersion() {
   return undefined;
 }
 
+/** expo-image は画像の部品（SDWebImage など）を作り置き（prebuilt）で入れるため、Podfile.lock に出てこない。版は spm.config.json にある */
+function expoImageVersion(product) {
+  const f = 'node_modules/expo-image/spm.config.json';
+  if (!existsSync(f)) return undefined;
+  for (const p of JSON.parse(readFileSync(f, 'utf8')).products ?? []) {
+    const hit = (p.spmPackages ?? []).find((x) => x.productName === product);
+    if (hit?.version?.exact) return hit.version.exact;
+  }
+  return undefined;
+}
+
 function openiapVersion() {
   const f = 'node_modules/expo-iap/openiap-versions.json';
   return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')).apple : undefined;
@@ -53,6 +65,9 @@ export function resolveNative(list, lock = readPodLock()) {
     } else if (e.versionFrom === 'hermes' && hermesVersion()) {
       version = hermesVersion();
       from = 'react-native/sdks';
+    } else if (e.versionFrom === 'expo-image' && expoImageVersion(e.spmProduct)) {
+      version = expoImageVersion(e.spmProduct);
+      from = 'expo-image';
     } else if (e.versionFrom === 'openiap' && openiapVersion()) {
       version = openiapVersion();
       from = 'expo-iap';

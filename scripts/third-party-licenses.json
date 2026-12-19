@@ -1,5 +1,5 @@
 {
-  "_説明": "node_modules に入っていないがアプリに組み込まれるもの（iOS のネイティブ部品）と、LICENSE ファイルを同梱していない npm パッケージの親リポジトリ。全文は実際に入る版のタグから取る。版は、ios/Podfile.lock があればそこから（pod の名前で）、Hermes は node_modules/react-native/sdks の版ファイル、OpenIAP は expo-iap の openiap-versions.json から読む。どれもなければ version（推定の版）を使う。url と tag の {version} {tag} はその版で置きかえる。scripts/fetch-licenses.mjs が全文を scripts/third-party-licenses/ に保存し、取った版を versions.json に記録する。",
+  "_説明": "node_modules に入っていないがアプリに組み込まれるもの（iOS のネイティブ部品）と、LICENSE ファイルを同梱していない npm パッケージの親リポジトリ。全文は実際に入る版のタグから取る。版は、ios/Podfile.lock があればそこから（pod の名前で）、Hermes は node_modules/react-native/sdks の版ファイル、OpenIAP は expo-iap の openiap-versions.json、expo-image の画像部品は expo-image の spm.config.json（作り置きの部品の版）から読む。どれもなければ version（推定の版）を使う。url と tag の {version} {tag} はその版で置きかえる。scripts/fetch-licenses.mjs が全文を scripts/third-party-licenses/ に保存し、取った版を versions.json に記録する。",
   "native": [
     {
       "name": "Hermes (JavaScript エンジン)",
@@ -89,7 +89,9 @@
       "version": "5.21.7",
       "tag": "{version}",
       "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImage/{tag}/LICENSE",
-      "pod": "SDWebImage"
+      "pod": "SDWebImage",
+      "versionFrom": "expo-image",
+      "spmProduct": "SDWebImage"
     },
     {
       "name": "SDWebImageAVIFCoder",
@@ -98,7 +100,9 @@
       "version": "0.11.1",
       "tag": "{version}",
       "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageAVIFCoder/{tag}/LICENSE",
-      "pod": "SDWebImageAVIFCoder"
+      "pod": "SDWebImageAVIFCoder",
+      "versionFrom": "expo-image",
+      "spmProduct": "SDWebImageAVIFCoder"
     },
     {
       "name": "SDWebImageSVGCoder",
@@ -107,7 +111,9 @@
       "version": "1.7.0",
       "tag": "{version}",
       "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageSVGCoder/{tag}/LICENSE",
-      "pod": "SDWebImageSVGCoder"
+      "pod": "SDWebImageSVGCoder",
+      "versionFrom": "expo-image",
+      "spmProduct": "SDWebImageSVGCoder"
     },
     {
       "name": "SDWebImageWebPCoder",
@@ -116,7 +122,9 @@
       "version": "0.14.6",
       "tag": "{version}",
       "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageWebPCoder/{tag}/LICENSE",
-      "pod": "SDWebImageWebPCoder"
+      "pod": "SDWebImageWebPCoder",
+      "versionFrom": "expo-image",
+      "spmProduct": "SDWebImageWebPCoder"
     },
     {
       "name": "libavif",
@@ -125,7 +133,9 @@
       "version": "1.0.0",
       "tag": "v{version}",
       "url": "https://raw.githubusercontent.com/AOMediaCodec/libavif/{tag}/LICENSE",
-      "pod": "libavif"
+      "pod": "libavif",
+      "versionFrom": "expo-image",
+      "spmProduct": "libavif"
     },
     {
       "name": "dav1d",
@@ -134,25 +144,29 @@
       "version": "1.2.0",
       "tag": "{version}",
       "url": "https://raw.githubusercontent.com/videolan/dav1d/{tag}/COPYING",
-      "pod": "libdav1d"
+      "pod": "libdav1d",
+      "versionFrom": "expo-image",
+      "spmProduct": "libdav1d"
     },
     {
       "name": "libwebp",
       "license": "BSD-3-Clause",
       "file": "libwebp.txt",
-      "version": "1.6.0",
+      "version": "1.1.0",
       "tag": "v{version}",
       "url": "https://raw.githubusercontent.com/webmproject/libwebp/{tag}/COPYING",
-      "pod": "libwebp"
+      "pod": "libwebp",
+      "_note": "expo-image の作り置き部品（SDWebImageWebPCoder）に組み込まれた版。ビルド run2 の app.ipa で WebPGetDecoderVersion が 0x010100 を返すことを確認（2026-12-19）"
     },
     {
       "name": "libwebp（特許の許諾）",
       "license": "BSD-3-Clause",
       "file": "libwebp-patents.txt",
-      "version": "1.6.0",
+      "version": "1.1.0",
       "tag": "v{version}",
       "url": "https://raw.githubusercontent.com/webmproject/libwebp/{tag}/PATENTS",
-      "pod": "libwebp"
+      "pod": "libwebp",
+      "_note": "expo-image の作り置き部品（SDWebImageWebPCoder）に組み込まれた版。ビルド run2 の app.ipa で WebPGetDecoderVersion が 0x010100 を返すことを確認（2026-12-19）"
     }
   ],
   "monorepo": {
