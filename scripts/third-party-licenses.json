@@ -1,0 +1,27 @@
+{
+  "_説明": "node_modules に入っていないがアプリに組み込まれるもの（iOS のネイティブ部品）と、LICENSE ファイルを同梱していない npm パッケージの親リポジトリ。scripts/fetch-licenses.mjs が全文を取得して scripts/third-party-licenses/ に保存する。",
+  "native": [
+    { "name": "Hermes (JavaScript エンジン)", "license": "MIT", "file": "hermes.txt", "url": "https://raw.githubusercontent.com/facebook/hermes/main/LICENSE" },
+    { "name": "Folly", "license": "Apache-2.0", "file": "folly.txt", "url": "https://raw.githubusercontent.com/facebook/folly/main/LICENSE" },
+    { "name": "glog", "license": "BSD-3-Clause", "file": "glog.txt", "url": "https://raw.githubusercontent.com/google/glog/v0.3.5/COPYING" },
+    { "name": "Boost", "license": "BSL-1.0", "file": "boost.txt", "url": "https://raw.githubusercontent.com/boostorg/boost/master/LICENSE_1_0.txt" },
+    { "name": "{fmt}", "license": "MIT", "file": "fmt.txt", "url": "https://raw.githubusercontent.com/fmtlib/fmt/12.1.0/LICENSE" },
+    { "name": "double-conversion", "license": "BSD-3-Clause", "file": "double-conversion.txt", "url": "https://raw.githubusercontent.com/google/double-conversion/master/LICENSE" },
+    { "name": "fast_float", "license": "MIT", "file": "fast_float.txt", "url": "https://raw.githubusercontent.com/fastfloat/fast_float/main/LICENSE-MIT" },
+    { "name": "OpenIAP (expo-iap が使う課金部品)", "license": "MIT", "file": "openiap.txt", "url": "https://raw.githubusercontent.com/hyodotdev/openiap/main/LICENSE" },
+    { "name": "SDWebImage", "license": "MIT", "file": "sdwebimage.txt", "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImage/master/LICENSE" },
+    { "name": "SDWebImageAVIFCoder", "license": "MIT", "file": "sdwebimage-avif.txt", "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageAVIFCoder/master/LICENSE" },
+    { "name": "SDWebImageSVGCoder", "license": "MIT", "file": "sdwebimage-svg.txt", "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageSVGCoder/master/LICENSE" },
+    { "name": "SDWebImageWebPCoder", "license": "MIT", "file": "sdwebimage-webp.txt", "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageWebPCoder/master/LICENSE" },
+    { "name": "libavif", "license": "BSD-2-Clause", "file": "libavif.txt", "url": "https://raw.githubusercontent.com/AOMediaCodec/libavif/main/LICENSE" },
+    { "name": "dav1d", "license": "BSD-2-Clause", "file": "dav1d.txt", "url": "https://raw.githubusercontent.com/videolan/dav1d/master/COPYING" },
+    { "name": "libwebp", "license": "BSD-3-Clause", "file": "libwebp.txt", "url": "https://raw.githubusercontent.com/webmproject/libwebp/main/COPYING" },
+    { "name": "libwebp（特許の許諾）", "license": "BSD-3-Clause", "file": "libwebp-patents.txt", "url": "https://raw.githubusercontent.com/webmproject/libwebp/main/PATENTS" }
+  ],
+  "monorepo": {
+    "https://github.com/expo/expo": { "file": "expo.txt", "url": "https://raw.githubusercontent.com/expo/expo/main/LICENSE" },
+    "https://github.com/facebook/react-native": { "file": "react-native.txt", "url": "https://raw.githubusercontent.com/facebook/react-native/main/LICENSE" },
+    "https://github.com/facebook/metro": { "file": "metro.txt", "url": "https://raw.githubusercontent.com/facebook/metro/main/LICENSE" },
+    "https://github.com/react-navigation/standard-navigation": { "file": "standard-navigation.txt", "url": "https://raw.githubusercontent.com/react-navigation/standard-navigation/main/LICENSE" }
+  }
+}

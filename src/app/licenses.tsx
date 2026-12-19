@@ -3,7 +3,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
 import { Card, Heading } from '@/components/ui';
-import { LIBRARIES, OFL_ZEN_MARU_GOTHIC } from '@/lib/licenses-data';
+import { LIBRARIES, LICENSE_TEXTS, OFL_ZEN_MARU_GOTHIC } from '@/lib/licenses-data';
 import { F, T } from '@/lib/theme';
 
 /** 書体・アイコン・画像・ライブラリの著作権表示 */
@@ -37,16 +37,40 @@ export default function Licenses() {
       <Card>
         <Heading icon="code-slash-outline">オープンソースソフトウェア</Heading>
         <Text style={{ color: T.sub, fontSize: 12, lineHeight: 18 }}>このアプリは次のソフトウェアを使っています。</Text>
-        <View style={{ gap: 4 }}>
+        <Text style={{ color: T.sub, fontSize: 12, lineHeight: 18 }}>名前を押すと、著作権表示とライセンスの全文を見られます。</Text>
+        <View style={{ gap: 2 }}>
           {LIBRARIES.map((l) => (
-            <View key={l.name} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <Text style={{ color: T.text, fontSize: 13, flexShrink: 1 }}>{l.name}</Text>
-              <Text style={{ color: T.sub, fontSize: 12 }}>{l.license}</Text>
-            </View>
+            <Library key={l.name} name={l.name} version={l.version} license={l.license} text={LICENSE_TEXTS[l.text]} />
           ))}
         </View>
       </Card>
     </ScrollView>
+  );
+}
+
+function Library({ name, version, license, text }: { name: string; version: string; license: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityHint="ライセンスの全文を開きます"
+        onPress={() => setOpen((v) => !v)}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 }}>
+        <Text style={{ color: T.text, fontSize: 13, flexShrink: 1, flexGrow: 1 }}>
+          {name}
+          {version ? <Text style={{ color: T.sub, fontSize: 11 }}>{`  ${version}`}</Text> : null}
+        </Text>
+        <Text style={{ color: T.sub, fontSize: 12 }}>{license}</Text>
+        <Icon name={open ? 'chevron-up' : 'chevron-down'} size={14} color={T.sub} />
+      </Pressable>
+      {open ? (
+        <Text selectable style={{ color: T.sub, fontSize: 11, lineHeight: 16, paddingBottom: 8 }}>
+          {text}
+        </Text>
+      ) : null}
+    </View>
   );
 }
 
