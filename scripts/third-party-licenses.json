@@ -1,124 +1,158 @@
 {
-  "_説明": "node_modules に入っていないがアプリに組み込まれるもの（iOS のネイティブ部品）と、LICENSE ファイルを同梱していない npm パッケージの親リポジトリ。全文は実際に入る版のタグから取る。scripts/fetch-licenses.mjs が scripts/third-party-licenses/ に保存する。版の出どころ：React Native の部品は node_modules/react-native の podspec と scripts/cocoapods/helpers.rb、画像の部品は expo-image の podspec の指定に合う CocoaPods の最新版（2026年12月時点）。",
+  "_説明": "node_modules に入っていないがアプリに組み込まれるもの（iOS のネイティブ部品）と、LICENSE ファイルを同梱していない npm パッケージの親リポジトリ。全文は実際に入る版のタグから取る。版は、ios/Podfile.lock があればそこから（pod の名前で）、Hermes は node_modules/react-native/sdks の版ファイル、OpenIAP は expo-iap の openiap-versions.json から読む。どれもなければ version（推定の版）を使う。url と tag の {version} {tag} はその版で置きかえる。scripts/fetch-licenses.mjs が全文を scripts/third-party-licenses/ に保存し、取った版を versions.json に記録する。",
   "native": [
     {
       "name": "Hermes (JavaScript エンジン)",
-      "version": "260318099.0.5",
       "license": "MIT",
       "file": "hermes.txt",
-      "url": "https://raw.githubusercontent.com/facebook/hermes/hermes-v260318099.0.5/LICENSE"
+      "version": "260318099.0.5",
+      "tag": "hermes-v{version}",
+      "url": "https://raw.githubusercontent.com/facebook/hermes/{tag}/LICENSE",
+      "versionFrom": "hermes"
     },
     {
       "name": "Folly",
-      "version": "2024.11.18.00",
       "license": "Apache-2.0",
       "file": "folly.txt",
-      "url": "https://raw.githubusercontent.com/facebook/folly/v2024.11.18.00/LICENSE"
+      "version": "2024.11.18.00",
+      "tag": "v{version}",
+      "url": "https://raw.githubusercontent.com/facebook/folly/{tag}/LICENSE",
+      "pod": "RCT-Folly"
     },
     {
       "name": "glog",
-      "version": "0.3.5",
       "license": "BSD-3-Clause",
       "file": "glog.txt",
-      "url": "https://raw.githubusercontent.com/google/glog/v0.3.5/COPYING"
+      "version": "0.3.5",
+      "tag": "v{version}",
+      "url": "https://raw.githubusercontent.com/google/glog/{tag}/COPYING",
+      "pod": "glog"
     },
     {
       "name": "Boost",
-      "version": "1.84.0",
       "license": "BSL-1.0",
       "file": "boost.txt",
-      "url": "https://raw.githubusercontent.com/boostorg/boost/boost-1.84.0/LICENSE_1_0.txt"
+      "version": "1.84.0",
+      "tag": "boost-{version}",
+      "url": "https://raw.githubusercontent.com/boostorg/boost/{tag}/LICENSE_1_0.txt",
+      "pod": "boost"
     },
     {
       "name": "{fmt}",
-      "version": "12.1.0",
       "license": "MIT",
       "file": "fmt.txt",
-      "url": "https://raw.githubusercontent.com/fmtlib/fmt/12.1.0/LICENSE"
+      "version": "12.1.0",
+      "tag": "{version}",
+      "url": "https://raw.githubusercontent.com/fmtlib/fmt/{tag}/LICENSE",
+      "pod": "fmt"
     },
     {
       "name": "double-conversion",
-      "version": "1.1.6",
       "license": "BSD-3-Clause",
       "file": "double-conversion.txt",
-      "url": "https://raw.githubusercontent.com/google/double-conversion/v1.1.6/LICENSE"
+      "version": "1.1.6",
+      "tag": "v{version}",
+      "url": "https://raw.githubusercontent.com/google/double-conversion/{tag}/LICENSE",
+      "pod": "DoubleConversion"
     },
     {
       "name": "fast_float",
-      "version": "8.0.0",
       "license": "MIT",
       "file": "fast_float.txt",
-      "url": "https://raw.githubusercontent.com/fastfloat/fast_float/v8.0.0/LICENSE-MIT"
+      "version": "8.0.0",
+      "tag": "v{version}",
+      "url": "https://raw.githubusercontent.com/fastfloat/fast_float/{tag}/LICENSE-MIT",
+      "pod": "fast_float"
     },
     {
       "name": "SocketRocket (React Native の通信部品)",
-      "version": "0.7.1",
       "license": "BSD-3-Clause",
       "file": "socketrocket.txt",
-      "url": "https://raw.githubusercontent.com/facebookincubator/SocketRocket/0.7.1/LICENSE"
+      "version": "0.7.1",
+      "tag": "{version}",
+      "url": "https://raw.githubusercontent.com/facebookincubator/SocketRocket/{tag}/LICENSE",
+      "pod": "SocketRocket"
     },
     {
       "name": "OpenIAP (expo-iap が使う課金部品)",
-      "version": "4.4.1",
       "license": "MIT",
       "file": "openiap.txt",
-      "url": "https://raw.githubusercontent.com/hyodotdev/openiap/4.4.1/LICENSE"
+      "version": "4.4.1",
+      "tag": "{version}",
+      "url": "https://raw.githubusercontent.com/hyodotdev/openiap/{tag}/LICENSE",
+      "versionFrom": "openiap"
     },
     {
       "name": "SDWebImage",
-      "version": "5.21.7",
       "license": "MIT",
       "file": "sdwebimage.txt",
-      "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImage/5.21.7/LICENSE"
+      "version": "5.21.7",
+      "tag": "{version}",
+      "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImage/{tag}/LICENSE",
+      "pod": "SDWebImage"
     },
     {
       "name": "SDWebImageAVIFCoder",
-      "version": "0.11.1",
       "license": "MIT",
       "file": "sdwebimage-avif.txt",
-      "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageAVIFCoder/0.11.1/LICENSE"
+      "version": "0.11.1",
+      "tag": "{version}",
+      "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageAVIFCoder/{tag}/LICENSE",
+      "pod": "SDWebImageAVIFCoder"
     },
     {
       "name": "SDWebImageSVGCoder",
-      "version": "1.7.0",
       "license": "MIT",
       "file": "sdwebimage-svg.txt",
-      "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageSVGCoder/1.7.0/LICENSE"
+      "version": "1.7.0",
+      "tag": "{version}",
+      "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageSVGCoder/{tag}/LICENSE",
+      "pod": "SDWebImageSVGCoder"
     },
     {
       "name": "SDWebImageWebPCoder",
-      "version": "0.14.6",
       "license": "MIT",
       "file": "sdwebimage-webp.txt",
-      "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageWebPCoder/0.14.6/LICENSE"
+      "version": "0.14.6",
+      "tag": "{version}",
+      "url": "https://raw.githubusercontent.com/SDWebImage/SDWebImageWebPCoder/{tag}/LICENSE",
+      "pod": "SDWebImageWebPCoder"
     },
     {
       "name": "libavif",
-      "version": "1.0.0",
       "license": "BSD-2-Clause",
       "file": "libavif.txt",
-      "url": "https://raw.githubusercontent.com/AOMediaCodec/libavif/v1.0.0/LICENSE"
+      "version": "1.0.0",
+      "tag": "v{version}",
+      "url": "https://raw.githubusercontent.com/AOMediaCodec/libavif/{tag}/LICENSE",
+      "pod": "libavif"
     },
     {
       "name": "dav1d",
-      "version": "1.2.0",
       "license": "BSD-2-Clause",
       "file": "dav1d.txt",
-      "url": "https://raw.githubusercontent.com/videolan/dav1d/1.2.0/COPYING"
+      "version": "1.2.0",
+      "tag": "{version}",
+      "url": "https://raw.githubusercontent.com/videolan/dav1d/{tag}/COPYING",
+      "pod": "libdav1d"
     },
     {
       "name": "libwebp",
-      "version": "1.6.0",
       "license": "BSD-3-Clause",
       "file": "libwebp.txt",
-      "url": "https://raw.githubusercontent.com/webmproject/libwebp/v1.6.0/COPYING"
+      "version": "1.6.0",
+      "tag": "v{version}",
+      "url": "https://raw.githubusercontent.com/webmproject/libwebp/{tag}/COPYING",
+      "pod": "libwebp"
     },
     {
       "name": "libwebp（特許の許諾）",
-      "version": "1.6.0",
       "license": "BSD-3-Clause",
       "file": "libwebp-patents.txt",
-      "url": "https://raw.githubusercontent.com/webmproject/libwebp/v1.6.0/PATENTS"
+      "version": "1.6.0",
+      "tag": "v{version}",
+      "url": "https://raw.githubusercontent.com/webmproject/libwebp/{tag}/PATENTS",
+      "pod": "libwebp"
     }
   ],
   "monorepo": {

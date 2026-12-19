@@ -147,4 +147,5 @@ npx expo install <pkg>           # 依存の追加は必ずこれで（SDK に�
   - 見本の絵 `python3 scripts/gen-demo.py`、アイコン `python3 scripts/gen-icon.py`、アプリの中のクレヨンの絵 `python3 scripts/gen-illust.py`
 - ライセンス画面のデータ `node scripts/gen-licenses.mjs`（依存を増やしたら必ず実行。商用利用を確認できないライセンスがあると止まる）
   - iOS のネイティブ部品など node_modules の外のものは `scripts/third-party-licenses.json` に書き、`node scripts/fetch-licenses.mjs` で全文を取る
+  - iOS 部品の版は `ios/Podfile.lock`（ビルドで実際に入った版）があればそこから読む。ビルドの記録から持ってきたファイルは `--lock ファイル` で両方のスクリプトに渡す。全文の版と合わないと gen-licenses が止まるので、先に fetch-licenses で取り直す
 - 背景を白くした写真の元は `orig/` に残し、`originalUri` で戻せる。バックアップにも入る

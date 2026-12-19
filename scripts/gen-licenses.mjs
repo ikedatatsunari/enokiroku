@@ -3,11 +3,14 @@
 //   - JavaScript: iOS 向けに書き出したバンドルのソースマップに出てくるパッケージ（間接の依存も含む）
 //   - ネイティブ: Expo と React Native の自動リンクで iOS に組み込まれるパッケージ
 //   - node_modules の外から入る iOS 部品: scripts/third-party-licenses.json（全文は fetch-licenses.mjs で取得済み）
-// 使い方: node scripts/gen-licenses.mjs  →  src/lib/licenses-data.ts を上書き（ネット不要、1〜2分）
+//     版は ios/Podfile.lock があればそこから読む（scripts/native-versions.mjs）。全文の版と合わなければ止まる
+// 使い方: node scripts/gen-licenses.mjs [--lock ビルドの Podfile.lock]  →  src/lib/licenses-data.ts を上書き（ネット不要、1〜2分）
 import { execSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+
+import { LOCK, readPodLock, resolveNative } from './native-versions.mjs';
 
 const OK = /^\(?(MIT|ISC|Apache-2\.0|BSD-[23]-Clause|0BSD|BSL-1\.0|Unlicense|CC0-1\.0|BlueOak-1\.0\.0)((\s+(OR|AND)\s+)(MIT|ISC|Apache-2\.0|BSD-[23]-Clause|0BSD|CC0-1\.0|OFL-1\.1|GPL-2\.0))*\)?$/;
 const env = { ...process.env, EXPO_OFFLINE: '1', CI: '1' };
@@ -71,12 +74,18 @@ for (const name of [...names].sort()) {
   }
   packages.push({ name, version: j.version, license, text: addText(text) });
 }
-for (const e of extra.native) {
+const lock = readPodLock();
+const fetched = JSON.parse(readFileSync('scripts/third-party-licenses/versions.json', 'utf8'));
+for (const e of resolveNative(extra.native, lock)) {
   if (!OK.test(e.license)) bad.push(e);
-  packages.push({ name: e.name, version: e.version ?? '', license: e.license, text: addText(readFileSync(join('scripts/third-party-licenses', e.file), 'utf8')) });
+  if (fetched[e.file] !== e.version) {
+    bad.push({ name: e.name, reason: `全文は ${fetched[e.file]} の版、アプリに入るのは ${e.version}（${e.from}）。node scripts/fetch-licenses.mjs${lock ? ` --lock ${LOCK}` : ''} で取り直す` });
+  }
+  packages.push({ name: e.name, version: e.version, license: e.license, text: addText(readFileSync(join('scripts/third-party-licenses', e.file), 'utf8')) });
 }
+console.log(lock ? `iOS 部品の版は ${LOCK} から読みました` : `${LOCK} がないので、iOS 部品は推定の版を使います`);
 if (bad.length) {
-  console.error('商用利用を確認できない、または全文がないもの:', bad);
+  console.error('商用利用を確認できない・全文がない・版が合わないもの:', bad);
   process.exit(1);
 }
 
