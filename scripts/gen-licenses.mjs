@@ -73,7 +73,7 @@ for (const name of [...names].sort()) {
 }
 for (const e of extra.native) {
   if (!OK.test(e.license)) bad.push(e);
-  packages.push({ name: e.name, version: '', license: e.license, text: addText(readFileSync(join('scripts/third-party-licenses', e.file), 'utf8')) });
+  packages.push({ name: e.name, version: e.version ?? '', license: e.license, text: addText(readFileSync(join('scripts/third-party-licenses', e.file), 'utf8')) });
 }
 if (bad.length) {
   console.error('商用利用を確認できない、または全文がないもの:', bad);

@@ -43,3 +43,6 @@ example
 /android
 /ios
 /android
+
+# Python のキャッシュ
+__pycache__/
