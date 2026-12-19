@@ -84,7 +84,7 @@ export default function Book() {
       <Text style={{ color: T.sub, lineHeight: 20 }}>1年分の作品を、表紙つきの作品集（PDF）にまとめます。1作品が1ページになり、タイトル・日付・年齢・本人のことばが入ります。</Text>
       <ChildFilter value={childId} onChange={setChildId} />
       {!years.length ? (
-        <Empty icon="book-outline" title="まだ作品がありません" />
+        <Empty icon="book-outline" art="gallery" title="まだ作品がありません" />
       ) : (
         <>
           <Card>

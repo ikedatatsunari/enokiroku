@@ -30,7 +30,7 @@ export default function Licenses() {
       <Card>
         <Heading icon="image-outline">画像</Heading>
         <Text style={{ color: T.text, lineHeight: 20 }}>
-          アプリのアイコンと見本の絵は、えのきろくの開発者がプログラムで描いたものです。
+          アプリのアイコン、見本の絵、アプリの中のクレヨンの絵は、えのきろくの開発者がプログラムで描いたものです。
         </Text>
       </Card>
 

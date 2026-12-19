@@ -109,7 +109,7 @@ export default function Gallery() {
         data.artworks.length ? (
           <Empty icon="search" title="見つかりませんでした" />
         ) : (
-          <Empty icon="images-outline" title="まだ作品がありません" body="冷蔵庫に貼ってある絵から、残してみませんか" action={<Button title="絵を残す" icon="camera" onPress={() => router.push('/add')} />} />
+          <Empty icon="images-outline" art="gallery" title="まだ作品がありません" body="冷蔵庫に貼ってある絵から、残してみませんか" action={<Button title="絵を残す" icon="camera" onPress={() => router.push('/add')} />} />
         )
       }
     />

@@ -23,7 +23,7 @@ export default function Timeline() {
       <TabHeader title="成長の年表" sub="GROWTH" />
       <View style={{ paddingHorizontal: 16, gap: 14, paddingTop: 8 }}>
         {!child ? (
-          <Empty icon="trending-up-outline" title="お子さまを登録すると年表ができます" action={<Button title="お子さまを登録" onPress={() => router.push('/child/edit')} />} />
+          <Empty icon="trending-up-outline" art="timeline" title="お子さまを登録すると年表ができます" action={<Button title="お子さまを登録" onPress={() => router.push('/child/edit')} />} />
         ) : (
           <>
             {data.children.length > 1 ? <ChildFilter value={child.id} onChange={(v) => setSel(v)} all={false} /> : null}
@@ -44,7 +44,7 @@ export default function Timeline() {
             {cmp ? <Button title="最初の絵といまの絵をくらべる" icon="git-compare-outline" kind="secondary" onPress={() => router.push({ pathname: '/compare', params: { a: cmp[0].id, b: cmp[1].id } })} /> : null}
 
             {!sections.length ? (
-              <Empty icon="brush-outline" title={`${child.name}の作品はまだありません`} body="作品を残すと、年齢ごとにここへ並んでいきます" action={<Button title="絵を残す" icon="camera" onPress={() => router.push({ pathname: '/add', params: { childId: child.id } })} />} />
+              <Empty icon="brush-outline" art="firstArt" title={`${child.name}の作品はまだありません`} body="作品を残すと、年齢ごとにここへ並んでいきます" action={<Button title="絵を残す" icon="camera" onPress={() => router.push({ pathname: '/add', params: { childId: child.id } })} />} />
             ) : (
               <View>
                 {sections.map((s, i) => (

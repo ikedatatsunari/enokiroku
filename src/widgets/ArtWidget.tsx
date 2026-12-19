@@ -24,6 +24,8 @@ export type ArtWidgetProps = {
   title: string;
   date: string;
   accent: string;
+  /** 作品がまだないときの絵（App Group 内のファイル）。なければ空 */
+  emptyImageUri?: string;
 };
 
 // ウィジェットは独立した環境で動くため、この関数の外の変数・関数は使えない
@@ -34,7 +36,7 @@ const ArtWidget = (props: ArtWidgetProps, env: WidgetEnvironment) => {
   const family = env.widgetFamily;
 
   if (family === 'accessoryInline') {
-    return <Text modifiers={[containerBackground('#00000000', 'widget')]}>{props.empty ? '絵を残そう' : `🖍 ${props.reason}：${props.caption}`}</Text>;
+    return <Text modifiers={[containerBackground('#00000000', 'widget')]}>{props.empty ? '絵を残そう' : `${props.reason}：${props.caption}`}</Text>;
   }
   if (family === 'accessoryRectangular') {
     return (
@@ -49,7 +51,11 @@ const ArtWidget = (props: ArtWidgetProps, env: WidgetEnvironment) => {
   if (props.empty || !props.imageUri) {
     return (
       <VStack spacing={6} modifiers={[containerBackground(paper, 'widget')]}>
-        <Text modifiers={[font({ size: 34 })]}>🖍️</Text>
+        {props.emptyImageUri ? (
+          <Image uiImage={props.emptyImageUri} modifiers={[resizable(), aspectRatio({ contentMode: 'fit' }), frame({ maxWidth: 88, maxHeight: 88 })]} />
+        ) : (
+          <Image systemName="paintbrush.pointed.fill" modifiers={[font({ size: 30 }), foregroundStyle('#F26B3A')]} />
+        )}
         <Text modifiers={[font({ size: 14, weight: 'bold' }), foregroundStyle(ink)]}>絵を残そう</Text>
         <Text modifiers={[font({ size: 11 }), foregroundStyle(ink), opacity(0.7)]}>アプリで作品を追加</Text>
       </VStack>

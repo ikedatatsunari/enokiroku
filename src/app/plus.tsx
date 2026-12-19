@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { isTestFlight } from '../../modules/app-env';
-import { Icon, IconBadge } from '@/components/icon';
-import { Button, Card } from '@/components/ui';
+import { Icon } from '@/components/icon';
+import { Button, Card, Illust } from '@/components/ui';
 import { SITE_URL } from '@/lib/config';
 import { usePlusShop } from '@/lib/iap';
 import { FALLBACK_PRICE, PLUS_FEATURES, TERMS_URL, TRIAL_DAYS, type PlusPlan } from '@/lib/plus';
@@ -34,7 +34,7 @@ export default function PlusScreen() {
   return (
     <ScrollView style={{ flex: 1, backgroundColor: T.bg }} contentContainerStyle={{ padding: 16, gap: 16, paddingBottom: 60 }}>
       <View style={{ alignItems: 'center', gap: 6, paddingTop: 8 }}>
-        <IconBadge name="sparkles" size={72} />
+        <Illust name="plus" width={260} />
         <Text style={{ fontSize: 26, fontFamily: F.black, color: T.text }}>えのきろく Plus</Text>
         <Text style={{ color: T.sub, textAlign: 'center', lineHeight: 20 }}>残した作品を、もっと形に。{'\n'}作品の保存は、無料のまま何枚でもできます。</Text>
       </View>

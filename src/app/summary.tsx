@@ -70,7 +70,7 @@ export default function Summary() {
       </ScrollView>
 
       {!all.length ? (
-        <Empty icon="calendar-outline" title="この月の作品はありません" />
+        <Empty icon="calendar-outline" art="calendar" title="この月の作品はありません" />
       ) : (
         <>
           <View ref={ref} collapsable={false} style={{ width: W, height: H, backgroundColor: pal.bg, borderRadius: 4, padding: 24 * u, gap: 12 * u }}>

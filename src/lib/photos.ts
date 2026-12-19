@@ -1,3 +1,4 @@
+import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
@@ -5,6 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { canScan, scanArtworks } from '../../modules/art-scan';
 import { APP_GROUP } from './config';
 import { exifDate } from './dates';
+import { ILLUST } from './illust';
 
 export type Picked = { uri: string; date?: string };
 
@@ -128,6 +130,20 @@ export async function restoreOriginal(originalUri: string, fileId: string) {
   new File(originalUri).copy(photo);
   const small = await storeSmall(originalUri, fileId, probe.width, probe.height);
   return { photoUri: photo.uri, width: probe.width, height: probe.height, ...small };
+}
+
+/** 作品がまだないときにウィジェットに出す絵を、ウィジェットから読める場所に置く。置けなければ undefined */
+export async function widgetIllustUri(): Promise<string | undefined> {
+  const wdir = widgetDir();
+  if (!wdir) return undefined;
+  // 絵を描き直したら名前の番号を上げる（古いファイルが残らないように）
+  const f = new File(wdir, 'empty-illust-v1.png');
+  if (!f.exists) {
+    const [asset] = await Asset.loadAsync(ILLUST.widget);
+    if (!asset.localUri) return undefined;
+    new File(asset.localUri).copy(f);
+  }
+  return f.uri;
 }
 
 /** 声のメモを保存場所へ移す */

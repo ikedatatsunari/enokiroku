@@ -20,7 +20,7 @@ export default function OnThisDay() {
       <Text style={{ fontSize: 22, fontFamily: F.black, color: T.text }}>
         {day.getMonth() + 1}月{day.getDate()}日のあのころ
       </Text>
-      {!list.length ? <Empty icon="calendar-outline" title="この日の作品はまだありません" body="作品が増えると、毎年この日に思い出が届きます" /> : null}
+      {!list.length ? <Empty icon="calendar-outline" art="calendar" title="この日の作品はまだありません" body="作品が増えると、毎年この日に思い出が届きます" /> : null}
       {list.map(({ years, art }) => (
         <View key={art.id} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
           <ArtThumb art={art} size={120} onPress={() => router.push(`/art/${art.id}`)} />

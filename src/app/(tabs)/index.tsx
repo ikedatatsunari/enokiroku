@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-na
 import { ChildFilter } from '@/components/child-picker';
 import { Icon, IconBadge, type IconName } from '@/components/icon';
 import { TabHeader } from '@/components/tab-header';
-import { ArtThumb, Button, Card, ChildBadge, SectionTitle } from '@/components/ui';
+import { ArtThumb, Button, Card, ChildBadge, Illust, SectionTitle } from '@/components/ui';
 import { compareSuggestion, monthsWithWorks, onThisDay, pickOfDay, sortNewest, stats } from '@/lib/art';
 import { APP_NAME } from '@/lib/config';
 import { ageLabel, formatJP, monthLabel, prevMonthKey } from '@/lib/dates';
@@ -77,7 +77,7 @@ export default function Home() {
               </Pressable>
             ) : (
               <Card style={{ alignItems: 'center', paddingVertical: 28 }}>
-                <IconBadge name="image-outline" size={76} />
+                <Illust name="firstArt" width={200} />
                 <Text style={{ fontSize: 17, fontFamily: F.black, color: T.text }}>最初の1枚を残そう</Text>
                 <Text style={{ color: T.sub, textAlign: 'center', lineHeight: 20 }}>
                   紙の絵は「スキャン」がおすすめ。{'\n'}紙の四隅を自動で見つけて、まっすぐに整えます。
@@ -173,10 +173,8 @@ function ActionCard({ icon, title, body, onPress }: { icon: IconName; title: str
 function Welcome() {
   return (
     <Card style={{ gap: 14, paddingVertical: 24 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 10 }}>
-        <IconBadge name="brush" size={56} color="#F26B3A" bg="#FDE6DA" />
-        <IconBadge name="color-palette" size={56} color="#3FA7D6" bg="#DDF0F9" />
-        <IconBadge name="cut" size={56} color="#5BAF5B" bg="#E1F2DF" />
+      <View style={{ alignItems: 'center' }}>
+        <Illust name="welcome" width={280} />
       </View>
       <Text style={{ fontSize: 22, fontFamily: F.black, color: T.text, textAlign: 'center', lineHeight: 32 }}>捨てられない絵を、{'\n'}一生の作品集に。</Text>
       <View style={{ gap: 8 }}>

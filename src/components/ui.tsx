@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { Icon, IconBadge, type IconName } from '@/components/icon';
+import { ILLUST, ILLUST_RATIO, type IllustName } from '@/lib/illust';
 import { F, T } from '@/lib/theme';
 import type { Artwork, Child } from '@/lib/types';
 
@@ -134,15 +135,20 @@ export function ArtThumb({
   );
 }
 
-export function Empty({ icon, title, body, action }: { icon: IconName; title: string; body?: string; action?: ReactNode }) {
+export function Empty({ icon, art, title, body, action }: { icon: IconName; art?: IllustName; title: string; body?: string; action?: ReactNode }) {
   return (
     <View style={{ alignItems: 'center', padding: 28, gap: 8 }}>
-      <IconBadge name={icon} size={72} />
+      {art ? <Illust name={art} width={220} /> : <IconBadge name={icon} size={72} />}
       <Text style={{ fontSize: 17, fontFamily: F.bold, color: T.text, textAlign: 'center', marginTop: 4 }}>{title}</Text>
       {body ? <Text style={{ color: T.sub, textAlign: 'center', lineHeight: 20 }}>{body}</Text> : null}
       {action}
     </View>
   );
+}
+
+/** 自作のクレヨンの絵（飾りなので読み上げない） */
+export function Illust({ name, width }: { name: IllustName; width: number }) {
+  return <Image source={ILLUST[name]} style={{ width, aspectRatio: ILLUST_RATIO[name] }} contentFit="contain" accessible={false} />;
 }
 
 export function SectionTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
