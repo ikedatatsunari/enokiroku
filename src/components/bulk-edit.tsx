@@ -67,9 +67,10 @@ function Body({ ids, onClose, onDone }: { ids: string[]; onClose: () => void; on
           <Label>種類</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {KINDS.map((k) => (
-              <Chip key={k.id} icon={k.icon} label={k.label} selected={kind === k.id} onPress={() => setKind(k.id)} />
+              <Chip key={k.id} icon={k.icon} label={k.label} selected={kind === k.id} onPress={() => setKind((v) => (v === k.id ? undefined : k.id))} />
             ))}
           </View>
+          <Text style={{ color: T.sub, fontSize: 12 }}>{kind ? '選んだ種類をもう一度押すと「変えない」に戻ります。' : '選ばないときは、それぞれの種類のままです。'}</Text>
         </Card>
         <Button title="この内容で付け直す" icon="checkmark" onPress={save} />
       </ScrollView>

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { applyBulk, commonValues } from '../src/lib/bulk.ts';
+import { allFavorite, applyBulk, commonValues, setFavorites, toggleGroup } from '../src/lib/bulk.ts';
 import type { Artwork } from '../src/lib/types.ts';
 
 const art = (id: string, childId: string, date: string, kind: Artwork['kind'] = 'drawing'): Artwork => ({ id, childId, date, kind, photoUri: '', thumbUri: '', createdAt: 0 });
@@ -27,4 +27,20 @@ test('変化のない作品は返さない', () => {
 test('共通の値を初期値にする（ばらばらなら空）', () => {
   assert.deepEqual(commonValues(all, ['a', 'b']), { childId: 'yui', date: undefined, kind: undefined });
   assert.deepEqual(commonValues(all, []), { childId: undefined, date: undefined, kind: undefined });
+});
+
+test('まとめてお気に入り：変わる作品だけ返し、全部お気に入りなら外す側になる', () => {
+  const list = [{ ...all[0], favorite: true }, all[1], all[2]];
+  assert.equal(allFavorite(list, ['a', 'b']), false);
+  assert.deepEqual(setFavorites(list, ['a', 'b'], true).map((x) => x.id), ['b']);
+  const after = list.map((a) => (a.id === 'b' ? { ...a, favorite: true } : a));
+  assert.equal(allFavorite(after, ['a', 'b']), true);
+  assert.deepEqual(setFavorites(after, ['a', 'b'], false).map((x) => [x.id, x.favorite]), [['a', false], ['b', false]]);
+  assert.equal(allFavorite(list, []), false);
+});
+
+test('この月を全部選ぶ：足りない分だけ足し、全部選んでいれば外す', () => {
+  assert.deepEqual(toggleGroup(['x', 'a'], ['a', 'b']), ['x', 'a', 'b']);
+  assert.deepEqual(toggleGroup(['x', 'a', 'b'], ['a', 'b']), ['x']);
+  assert.deepEqual(toggleGroup([], []), []);
 });
