@@ -75,8 +75,12 @@ export default function Add() {
       if (out.length === 1) router.replace(`/art/${out[0].id}`);
       else router.back();
     } catch (e) {
-      if (out.length) saveArtworks(out);
-      Alert.alert('保存できませんでした', `${out.length}点は保存しました。${e instanceof Error ? e.message : ''}`);
+      if (out.length) {
+        saveArtworks(out);
+        // 保存できた分は一覧から外す（もう一度「残す」を押しても二重にならないように）
+        setItems((cur) => cur.slice(out.length));
+      }
+      Alert.alert('保存できませんでした', `${out.length}点は保存しました。残りはもう一度「残す」で保存できます。${e instanceof Error ? e.message : ''}`);
     } finally {
       setSaving(null);
     }

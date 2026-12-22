@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { demoData } from './demo';
 import { rescheduleNotifications } from './notifications';
-import { deleteFileQuietly, resolveUri } from './photos';
+import { deleteArtworkFiles, resolveUri } from './photos';
 import type { AppData, Artwork, Child, Settings } from './types';
 import { syncWidget } from './widget-sync';
 
@@ -100,12 +100,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const deleteChild = useCallback((id: string) => {
     setData((d) => {
-      for (const a of d.artworks.filter((x) => x.childId === id)) {
-        deleteFileQuietly(a.photoUri);
-        deleteFileQuietly(a.thumbUri);
-        deleteFileQuietly(a.widgetUri);
-        deleteFileQuietly(a.voiceUri);
-      }
+      for (const a of d.artworks.filter((x) => x.childId === id)) deleteArtworkFiles(a);
       return {
         ...d,
         children: d.children.filter((x) => x.id !== id),
@@ -125,11 +120,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const deleteArtwork = useCallback((id: string) => {
     setData((d) => {
       const a = d.artworks.find((x) => x.id === id);
-      deleteFileQuietly(a?.photoUri);
-      deleteFileQuietly(a?.thumbUri);
-      deleteFileQuietly(a?.widgetUri);
-      deleteFileQuietly(a?.voiceUri);
-      deleteFileQuietly(a?.originalUri);
+      if (a) deleteArtworkFiles(a);
       return { ...d, artworks: d.artworks.filter((x) => x.id !== id) };
     });
   }, []);

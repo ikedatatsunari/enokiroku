@@ -56,7 +56,7 @@ export function VoiceRecorder({ value, onChange }: { value?: Voice; onChange: (v
   if (st.isRecording) {
     return (
       <Pressable accessibilityRole="button" accessibilityLabel="録音を止める" onPress={stop} style={[box, { backgroundColor: '#FFE7E7', borderColor: '#F7B3B3' }]}>
-        <Text style={{ fontSize: 22 }}>⏹</Text>
+        <Icon name="stop-circle" size={26} color={T.danger} />
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: '900', color: T.danger }}>録音中… {sec}秒</Text>
           <Text style={{ color: T.sub, fontSize: 12 }}>タップで止める（最長{MAX_SEC}秒）</Text>

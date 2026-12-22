@@ -7,6 +7,7 @@ import { canScan, scanArtworks } from '../../modules/art-scan';
 import { APP_GROUP } from './config';
 import { exifDate } from './dates';
 import { ILLUST } from './illust';
+import type { Artwork } from './types';
 
 export type Picked = { uri: string; date?: string };
 
@@ -130,6 +131,23 @@ export async function restoreOriginal(originalUri: string, fileId: string) {
   new File(originalUri).copy(photo);
   const small = await storeSmall(originalUri, fileId, probe.width, probe.height);
   return { photoUri: photo.uri, width: probe.width, height: probe.height, ...small };
+}
+
+/** 作品の画像・声のファイルを全部消す（作品やお子さまを削除したとき） */
+export function deleteArtworkFiles(a: Artwork) {
+  for (const uri of [a.photoUri, a.thumbUri, a.widgetUri, a.voiceUri, a.originalUri]) deleteFileQuietly(uri);
+}
+
+/** ウィジェット用の小さい画像だけを作り直す（バックアップから戻したとき。写真そのものは再圧縮しない） */
+export async function storeWidgetImage(photoUri: string, fileId: string): Promise<string | undefined> {
+  const wdir = widgetDir();
+  if (!wdir) return undefined;
+  const probe = await ImageManipulator.manipulate(photoUri).renderAsync();
+  const small = await resize(photoUri, 360, 0.8, probe.width, probe.height);
+  const wf = new File(wdir, `${fileId}.jpg`);
+  if (wf.exists) wf.delete();
+  new File(small.uri).copy(wf);
+  return wf.uri;
 }
 
 /** 作品がまだないときにウィジェットに出す絵を、ウィジェットから読める場所に置く。置けなければ undefined */

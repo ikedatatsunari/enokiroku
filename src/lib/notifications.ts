@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 
+import { latestOnly } from './latest-only';
 import { planNotifications } from './notify-plan';
 import type { AppData } from './types';
 
@@ -25,15 +26,18 @@ export async function ensurePermission(): Promise<boolean> {
 
 let last = '';
 
-/** 予約を全部作り直す（許可がなければ何もしない） */
-export async function rescheduleNotifications(data: AppData) {
+/**
+ * 予約を全部作り直す（許可がなければ何もしない）。
+ * 作品の保存が続くと何度も呼ばれるので、1本ずつ順に走らせ、途中の呼び出しは最新の1回にまとめる
+ * （重ねて走ると、取り消しと予約が入り混じって同じ通知が二重に残るため）。
+ */
+export const rescheduleNotifications = latestOnly(async (data: AppData) => {
   if (Platform.OS === 'web') return;
   const perm = await Notifications.getPermissionsAsync();
   if (!perm.granted) return;
   const plan = planNotifications(data, new Date());
   const sig = JSON.stringify(plan.map((p) => [p.at.getTime(), p.title]));
   if (sig === last) return;
-  last = sig;
   await Notifications.cancelAllScheduledNotificationsAsync();
   for (const p of plan) {
     await Notifications.scheduleNotificationAsync({
@@ -41,4 +45,6 @@ export async function rescheduleNotifications(data: AppData) {
       trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: p.at },
     });
   }
-}
+  // 全部予約できてから覚える（途中で失敗したら、次の呼び出しでやり直す）
+  last = sig;
+});

@@ -5,7 +5,7 @@ import { strToU8, strFromU8, Unzip, UnzipPassThrough, Zip, ZipPassThrough } from
 
 import { APP_NAME } from './config';
 import { formatYMD } from './dates';
-import { storeArtwork } from './photos';
+import { storeWidgetImage } from './photos';
 import type { AppData, Artwork } from './types';
 
 const fileName = (uri?: string) => (uri ? uri.split('/').pop() : undefined);
@@ -145,10 +145,9 @@ export async function importBackup(current: AppData, onProgress?: (msg: string) 
       voiceUri: a.voiceUri ? docs + a.voiceUri : undefined,
       originalUri: a.originalUri ? docs + a.originalUri : undefined,
     };
-    // ウィジェット用の小さな画像は作り直す
+    // ウィジェット用の小さな画像は作り直す（写真と一覧用の画像は zip のものをそのまま使う）
     try {
-      const s = await storeArtwork(a.id, art.photoUri, fileName(a.photoUri)?.replace(/\.jpg$/, '') ?? a.id);
-      art.widgetUri = s.widgetUri;
+      art.widgetUri = await storeWidgetImage(art.photoUri, fileName(a.photoUri)?.replace(/\.jpg$/, '') ?? a.id);
     } catch {
       // 画像がない作品はそのまま
     }
