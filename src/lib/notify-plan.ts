@@ -1,4 +1,4 @@
-import { formatYMD, monthLabel, prevMonthKey } from './dates.ts';
+import { formatYMD, monthKey, monthLabel, prevMonthKey } from './dates.ts';
 import { trialNoticeAt, trialNoticeText } from './trial.ts';
 import type { AppData } from './types.ts';
 
@@ -8,7 +8,7 @@ const MAX = 55;
 
 /**
  * これから届ける通知の一覧（純粋関数）。
- * ・毎月1日19時「先月の作品まとめ」（先月に作品がある月だけ…は未来の分からないので、毎月出す）
+ * ・毎月1日19時「先月の作品まとめ」（作品がある月だけ。作品を足すたびに作り直すので、今月の分は作品が入った時点で予約される）
  * ・〇年前の今日 8時（過去に同じ月日の作品がある日）
  * ・年額の無料体験が終わる2日前の19時（ほかの通知の設定に関係なく、無料体験中だけ）
  */
@@ -27,10 +27,13 @@ export function planNotifications(data: AppData, now: Date): Planned[] {
     });
   }
 
-  if (data.settings.monthlyReminder && data.artworks.length) {
+  if (data.settings.monthlyReminder) {
+    const months = new Set(data.artworks.map((a) => monthKey(a.date)));
     for (let i = 0; i < 12; i++) {
       const at = new Date(now.getFullYear(), now.getMonth() + 1 + i, 1, 19, 0, 0);
       const key = prevMonthKey(at);
+      // 開いたときに「この月の作品はありません」にならないよう、作品がない月は知らせない
+      if (!months.has(key)) continue;
       out.push({
         at,
         title: `${monthLabel(key)}の${who}作品まとめができました`,

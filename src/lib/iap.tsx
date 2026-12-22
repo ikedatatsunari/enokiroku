@@ -88,6 +88,12 @@ export function usePlusShop(): PlusShop {
   const { setPlus, setSettings } = useStore();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  // 購入画面を出してから結果が届くまでの間か（届いたら、記録の見直しをやめる）
+  const waiting = useRef(false);
+  const done = () => {
+    waiting.current = false;
+    setBusy(false);
+  };
 
   /** 購入の直後や「すでに購入済み」のときに、Apple の記録から Plus を有効にする */
   const confirm = async (okMessage: string, ngMessage: string | null) => {
@@ -96,20 +102,38 @@ export function usePlusShop(): PlusShop {
       setPlus(true);
       setMessage(okMessage);
     } else if (ngMessage) setMessage(ngMessage);
-    setBusy(false);
+    done();
+  };
+
+  /**
+   * 購入の結果が届かなかったときの保険：結果が届くまで、5秒おきに Apple の記録を見る。
+   * 「処理中」は、結果が届くか Plus を確認できるまで出したままにする（2分たったらやめる）
+   */
+  const watchPurchase = async () => {
+    for (let i = 0; i < 24 && waiting.current; i++) {
+      await new Promise((r) => setTimeout(r, 5000));
+      if (!waiting.current) return;
+      if (await fetchOwned()) {
+        setPlus(true);
+        setMessage(THANKS);
+        done();
+        return;
+      }
+    }
+    if (waiting.current) done();
   };
 
   const iap = useIAP({
     onPurchaseSuccess: async (purchase) => {
       if (!PLUS_ALL_IDS.includes(purchase.productId)) return;
       if (purchase.purchaseState === 'pending') {
-        setBusy(false);
+        done();
         setMessage('購入の承認を待っています。承認されると Plus が使えるようになります。');
         return;
       }
       setPlus(true);
       setMessage(THANKS);
-      setBusy(false);
+      done();
       // 年額の無料体験なら、終わる2日前にお知らせする（通知の許可をここで聞く）
       const ends = trialEndsAt([purchase], purchase.transactionDate);
       if (ends) {
@@ -120,10 +144,10 @@ export function usePlusShop(): PlusShop {
     },
     onPurchaseError: (e) => {
       const code = String(e.code);
-      if (code === 'user-cancelled') return setBusy(false);
+      if (code === 'user-cancelled') return done();
       // すでに持っている（前の購入が画面に反映されていなかった）ときは、記録から有効にする
       if (code === 'already-owned') return void confirm(THANKS, '購入済みですが、確認できませんでした。「購入を復元」をお試しください。');
-      setBusy(false);
+      done();
       // TestFlight 版だけ、原因を調べるためにエラーの内容も出す
       const detail = isTestFlight() ? `（${code}: ${String(e.message ?? '').slice(0, 120)}）` : '';
       setMessage(`購入を完了できませんでした。時間をおいてもう一度お試しください。${detail}`);
@@ -162,17 +186,15 @@ export function usePlusShop(): PlusShop {
       const sku = PLAN_ID[plan];
       setBusy(true);
       setMessage(null);
+      waiting.current = true;
       const req =
         plan === 'lifetime'
           ? iap.requestPurchase({ request: { apple: { sku } }, type: 'in-app' })
           : iap.requestPurchase({ request: { apple: { sku } }, type: 'subs' });
       req
-        .then(() => {
-          // 通知が届かなかったときの保険：数秒後に Apple の記録を見て反映する
-          setTimeout(() => void confirm(THANKS, null), 4000);
-        })
+        .then(() => void watchPurchase())
         .catch((e: unknown) => {
-          setBusy(false);
+          done();
           if (isTestFlight()) setMessage(`購入を始められませんでした（${String((e as { code?: string })?.code ?? '')}: ${String((e as Error)?.message ?? e).slice(0, 120)}）`);
         });
     },

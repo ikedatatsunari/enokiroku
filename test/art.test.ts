@@ -106,6 +106,14 @@ test('planNotifications: monthly + on-this-day, capped', () => {
   assert.equal(off.length, 0);
 });
 
+test('planNotifications: 作品のない月の「作品まとめ」は予約しない', () => {
+  const now = new Date(2026, 11, 11, 12);
+  const monthly = (artworks: ReturnType<typeof art>[]) =>
+    planNotifications({ ...EMPTY_FOR_TEST, artworks, settings: { ...EMPTY_FOR_TEST.settings, monthlyReminder: true, onThisDayReminder: false } }, now).map((p) => p.title);
+  assert.deepEqual(monthly([art('c1', '2026-11-03')]), []);
+  assert.deepEqual(monthly([art('c1', '2026-12-03')]), ['2026年12月の作品まとめができました']);
+});
+
 import { pickForSummary } from '../src/lib/art.ts';
 
 test('pickForSummary keeps favorites and spreads the rest', () => {
