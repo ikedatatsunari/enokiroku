@@ -2,6 +2,11 @@
 
 export type VoiceDraft = { uri: string; sec: number; temp?: boolean };
 
+/** 保存すると、保存済みの声が消えるか（「録り直す」を押して録音しなかったとき） */
+export function removesSavedVoice(old: { voiceUri?: string }, next: VoiceDraft | undefined): boolean {
+  return !!old.voiceUri && !next;
+}
+
 /**
  * 編集を保存するときの声の扱いを決めて実行する。
  * 新しい声は、先に保存してから古い声を消す（保存に失敗したとき、古い声まで消えないように）。

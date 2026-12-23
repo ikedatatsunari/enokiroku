@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { applyVoiceChange } from '../src/lib/voice-file.ts';
+import { applyVoiceChange, removesSavedVoice } from '../src/lib/voice-file.ts';
 
 const io = (fail = false) => {
   const log: string[] = [];
@@ -36,4 +36,11 @@ test('声を外したら古い声を消し、変えていなければそのま�
   const y = io();
   assert.deepEqual(applyVoiceChange(old, { uri: 'voice/old.m4a', sec: 5 }, y), old);
   assert.deepEqual(y.log, []);
+});
+
+test('保存済みの声があって録り直しを録音していないときだけ、消してよいか確かめる', () => {
+  assert.equal(removesSavedVoice(old, undefined), true);
+  assert.equal(removesSavedVoice(old, { uri: 'voice/old.m4a', sec: 5 }), false);
+  assert.equal(removesSavedVoice(old, { uri: 'cache/rec.m4a', sec: 8, temp: true }), false);
+  assert.equal(removesSavedVoice({}, undefined), false);
 });

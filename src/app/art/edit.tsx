@@ -10,7 +10,7 @@ import { ageLabel } from '@/lib/dates';
 import { deleteFileQuietly, deleteTempQuietly, storeVoice } from '@/lib/photos';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
-import { applyVoiceChange } from '@/lib/voice-file';
+import { applyVoiceChange, removesSavedVoice } from '@/lib/voice-file';
 
 export default function ArtEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -40,6 +40,18 @@ export default function ArtEdit() {
   if (!art) return null;
 
   const save = () => {
+    // 録り直しを押したまま録音していなければ、声のメモを消してよいか先に確かめる
+    if (removesSavedVoice(art, voice)) {
+      Alert.alert('声のメモを消しますか？', '録り直しの録音がないまま保存すると、前の声のメモは消えます。', [
+        { text: 'キャンセル', style: 'cancel' },
+        { text: '消して保存', style: 'destructive', onPress: commit },
+      ]);
+      return;
+    }
+    commit();
+  };
+
+  const commit = () => {
     // 新しい声を保存してから古い声を消す（保存に失敗しても古い声は残る）
     let changed: { voiceUri?: string; voiceSec?: number };
     try {
