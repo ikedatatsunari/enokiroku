@@ -7,6 +7,7 @@ import { canScan, scanArtworks } from '../../modules/art-scan';
 import { APP_GROUP } from './config';
 import { exifDate } from './dates';
 import { ILLUST } from './illust';
+import { isInside, withCleanup } from './temp-files';
 import type { Artwork } from './types';
 
 export type Picked = { uri: string; date?: string };
@@ -79,58 +80,73 @@ async function resize(uri: string, longSide: number, compress: number, w?: numbe
 }
 
 /**
+ * 一時ファイルを保存先へ移す（同じ名前があれば置きかえる）。
+ * 移すので、キャッシュに一時ファイルが残らない。copy / move は終わりを待たないと、直後に元を消したとき壊れるので同期版を使う
+ */
+function place(tempUri: string, dest: File): string {
+  if (dest.exists) dest.delete();
+  new File(tempUri).moveSync(dest);
+  return dest.uri;
+}
+
+/** キャッシュの中のファイル（取り込んだ写真・スキャン・録音・加工の途中）だけを消す。保存済みの作品は消さない */
+export function deleteTempQuietly(uri?: string) {
+  if (isInside(uri, Paths.cache.uri)) deleteFileQuietly(uri);
+}
+
+/**
  * 取り込んだ画像を3サイズで保存する。
  * 本体1600px（拡大して見る用）、一覧480px、ウィジェット360px（大きいとウィジェットが真っ白になる）。
+ * fileId を変えると別名で保存する（画像を差し替えたとき、表示の古いキャッシュを使わないように）。
+ * 途中で失敗したら、作りかけのファイルを消してから失敗を返す。元の画像（uri）は消さない
  */
-/** fileId を変えると別名で保存する（画像を差し替えたとき、表示の古いキャッシュを使わないように） */
 export async function storeArtwork(id: string, uri: string, fileId: string = id) {
   // まず原寸を読んで向きと大きさを確定させる
   const probe = await (await ImageManipulator.manipulate(uri).renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.92 });
-  const w = probe.width;
-  const h = probe.height;
-  const big = await resize(probe.uri, 1600, 0.86, w, h);
-  const photo = new File(dir('art'), `${fileId}.jpg`);
-  if (photo.exists) photo.delete();
-  new File(big.uri).copy(photo);
-  const small = await storeSmall(probe.uri, fileId, w, h);
-  return { photoUri: photo.uri, width: big.width, height: big.height, ...small };
+  try {
+    return await withCleanup(async (track) => {
+      const big = await resize(probe.uri, 1600, 0.86, probe.width, probe.height);
+      const photoUri = track(place(big.uri, new File(dir('art'), `${fileId}.jpg`)));
+      const small = await storeSmall(probe.uri, fileId, probe.width, probe.height, track);
+      return { photoUri, width: big.width, height: big.height, ...small };
+    }, deleteFileQuietly);
+  } finally {
+    deleteFileQuietly(probe.uri);
+  }
 }
 
 /** 一覧用とウィジェット用の小さい画像を作る */
-async function storeSmall(srcUri: string, fileId: string, w: number, h: number) {
+async function storeSmall(srcUri: string, fileId: string, w: number, h: number, track: (uri: string) => string) {
   const thumb = await resize(srcUri, 480, 0.8, w, h);
-  const th = new File(dir('thumb'), `${fileId}.jpg`);
-  if (th.exists) th.delete();
-  new File(thumb.uri).copy(th);
-
+  const thumbUri = track(place(thumb.uri, new File(dir('thumb'), `${fileId}.jpg`)));
   let widgetUri: string | undefined;
   const wdir = widgetDir();
   if (wdir) {
     const small = await resize(srcUri, 360, 0.8, w, h);
-    const wf = new File(wdir, `${fileId}.jpg`);
-    if (wf.exists) wf.delete();
-    new File(small.uri).copy(wf);
-    widgetUri = wf.uri;
+    widgetUri = track(place(small.uri, new File(wdir, `${fileId}.jpg`)));
   }
-  return { thumbUri: th.uri, widgetUri };
+  return { thumbUri, widgetUri };
 }
 
 /** 背景を白くする前の写真を、別の場所にそのまま（縮めずに）取っておく */
 export function keepOriginal(photoUri: string): string {
   const name = photoUri.split('/').pop() ?? `${Date.now()}.jpg`;
   const f = new File(dir('orig'), name);
-  if (!f.exists) new File(photoUri).copy(f);
+  if (!f.exists) new File(photoUri).copySync(f);
   return f.uri;
 }
 
 /** 取っておいた元の写真に戻す。写真は再圧縮せずにそのまま使い、一覧用とウィジェット用だけ作り直す */
 export async function restoreOriginal(originalUri: string, fileId: string) {
   const probe = await ImageManipulator.manipulate(originalUri).renderAsync();
-  const photo = new File(dir('art'), `${fileId}.jpg`);
-  if (photo.exists) photo.delete();
-  new File(originalUri).copy(photo);
-  const small = await storeSmall(originalUri, fileId, probe.width, probe.height);
-  return { photoUri: photo.uri, width: probe.width, height: probe.height, ...small };
+  return withCleanup(async (track) => {
+    const photo = new File(dir('art'), `${fileId}.jpg`);
+    if (photo.exists) photo.delete();
+    new File(originalUri).copySync(photo);
+    const photoUri = track(photo.uri);
+    const small = await storeSmall(originalUri, fileId, probe.width, probe.height, track);
+    return { photoUri, width: probe.width, height: probe.height, ...small };
+  }, deleteFileQuietly);
 }
 
 /** 作品の画像・声のファイルを全部消す（作品やお子さまを削除したとき） */
@@ -144,10 +160,7 @@ export async function storeWidgetImage(photoUri: string, fileId: string): Promis
   if (!wdir) return undefined;
   const probe = await ImageManipulator.manipulate(photoUri).renderAsync();
   const small = await resize(photoUri, 360, 0.8, probe.width, probe.height);
-  const wf = new File(wdir, `${fileId}.jpg`);
-  if (wf.exists) wf.delete();
-  new File(small.uri).copy(wf);
-  return wf.uri;
+  return place(small.uri, new File(wdir, `${fileId}.jpg`));
 }
 
 /** 作品がまだないときにウィジェットに出す絵を、ウィジェットから読める場所に置く。置けなければ undefined */
@@ -159,15 +172,16 @@ export async function widgetIllustUri(): Promise<string | undefined> {
   if (!f.exists) {
     const [asset] = await Asset.loadAsync(ILLUST.widget);
     if (!asset.localUri) return undefined;
-    new File(asset.localUri).copy(f);
+    new File(asset.localUri).copySync(f);
   }
   return f.uri;
 }
 
-/** 声のメモを保存場所へ移す */
+/** 声のメモを保存場所へ移す（録音の一時ファイルは移したあと残さない） */
 export function storeVoice(id: string, tmpUri: string): string {
   const f = new File(dir('voice'), `${id}-${Date.now()}.m4a`);
-  new File(tmpUri).copy(f);
+  new File(tmpUri).copySync(f);
+  deleteTempQuietly(tmpUri);
   return f.uri;
 }
 

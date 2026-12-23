@@ -5,7 +5,7 @@ import { strToU8, strFromU8, Unzip, UnzipPassThrough, Zip, ZipPassThrough } from
 
 import { APP_NAME } from './config';
 import { formatYMD } from './dates';
-import { storeWidgetImage } from './photos';
+import { deleteTempQuietly, storeWidgetImage } from './photos';
 import type { AppData, Artwork } from './types';
 
 const fileName = (uri?: string) => (uri ? uri.split('/').pop() : undefined);
@@ -65,8 +65,16 @@ export async function exportBackup(data: AppData, onProgress?: (done: number, to
     handle.close();
   }
   if (failed) throw failed;
-  if (!(await Sharing.isAvailableAsync())) return false;
-  await Sharing.shareAsync(out.uri, { mimeType: 'application/zip', UTI: 'public.zip-archive', dialogTitle: 'バックアップを保存' });
+  if (!(await Sharing.isAvailableAsync())) {
+    deleteTempQuietly(out.uri);
+    return false;
+  }
+  try {
+    await Sharing.shareAsync(out.uri, { mimeType: 'application/zip', UTI: 'public.zip-archive', dialogTitle: 'バックアップを保存' });
+  } finally {
+    // 共有し終えたら、キャッシュに作った zip は残さない
+    deleteTempQuietly(out.uri);
+  }
   return true;
 }
 
@@ -129,6 +137,8 @@ export async function importBackup(current: AppData, onProgress?: (msg: string) 
     }
   } finally {
     h.close();
+    // 選んだファイルのキャッシュへのコピーは、読み終えたら残さない
+    deleteTempQuietly(src.uri);
   }
   await Promise.all(writers);
   if (!json) throw new Error('バックアップファイルではないようです');

@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ArtForm, type ArtDraft } from '@/components/art-form';
@@ -9,7 +9,7 @@ import { ChildFilter } from '@/components/child-picker';
 import { Button, Card, Label } from '@/components/ui';
 import { VoiceRecorder, type Voice } from '@/components/voice';
 import { ageLabel, formatYMD } from '@/lib/dates';
-import { canScan, pickPhotos, scanPhotos, storeArtwork, storeVoice, takePhoto, type Picked } from '@/lib/photos';
+import { canScan, deleteArtworkFiles, deleteTempQuietly, pickPhotos, scanPhotos, storeArtwork, storeVoice, takePhoto, type Picked } from '@/lib/photos';
 import { newId, stamp, useStore } from '@/lib/store';
 import { F, T } from '@/lib/theme';
 import type { Artwork } from '@/lib/types';
@@ -30,6 +30,18 @@ export default function Add() {
       router.replace('/child/edit');
     }
   }, [data.children.length]);
+
+  // 保存せずに画面を閉じたら、取り込んだ写真・スキャン・録音の一時ファイルを片づける
+  const itemsRef = useRef(items);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+  useEffect(
+    () => () => {
+      for (const it of itemsRef.current) dropTemp(it);
+    },
+    [],
+  );
 
   const addPicked = (list: Picked[]) => {
     if (!list.length) return;
@@ -57,6 +69,15 @@ export default function Add() {
         const it = items[i];
         const id = newId();
         const st = await storeArtwork(id, it.uri);
+        let voiceUri: string | undefined;
+        try {
+          voiceUri = it.voice ? storeVoice(id, it.voice.uri) : undefined;
+        } catch (e) {
+          // 声を保存できなければ、この作品の画像も残さない（作りかけを残さない）
+          deleteArtworkFiles({ ...st, id, childId: child.id, date: it.date, kind: it.kind, createdAt: 0 });
+          throw e;
+        }
+        deleteTempQuietly(it.uri);
         out.push({
           id,
           childId: child.id,
@@ -66,11 +87,12 @@ export default function Add() {
           note: it.note.trim() || undefined,
           kind: it.kind,
           ...st,
-          voiceUri: it.voice ? storeVoice(id, it.voice.uri) : undefined,
+          voiceUri,
           voiceSec: it.voice?.sec,
           createdAt: stamp() + i,
         });
       }
+      itemsRef.current = [];
       saveArtworks(out);
       if (out.length === 1) router.replace(`/art/${out[0].id}`);
       else router.back();
@@ -87,7 +109,12 @@ export default function Add() {
   };
 
   const update = (key: string, p: Partial<Item>) => setItems((cur) => cur.map((x) => (x.key === key ? { ...x, ...p } : x)));
-  const remove = (key: string) => setItems((cur) => cur.filter((x) => x.key !== key));
+  const remove = (key: string) =>
+    setItems((cur) => {
+      const it = cur.find((x) => x.key === key);
+      if (it) dropTemp(it);
+      return cur.filter((x) => x.key !== key);
+    });
 
   if (saving) {
     return (
@@ -148,6 +175,12 @@ export default function Add() {
       )}
     </ScrollView>
   );
+}
+
+/** 取り込んだけれど保存しなかった写真・録音の一時ファイルを消す（キャッシュの中のものだけ） */
+function dropTemp(it: Item) {
+  deleteTempQuietly(it.uri);
+  if (it.voice?.temp) deleteTempQuietly(it.voice.uri);
 }
 
 function Source({ icon, title, sub, onPress, highlight }: { icon: IconName; title: string; sub: string; onPress: () => void; highlight?: boolean }) {
