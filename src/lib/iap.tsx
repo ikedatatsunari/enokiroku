@@ -5,31 +5,25 @@ import { AppState } from 'react-native';
 import { isTestFlight } from '../../modules/app-env';
 import { ensurePermission } from './notifications';
 import { PLAN_ID, PLUS_ALL_IDS, PLUS_PRODUCT_ID, PLUS_SUB_IDS, type PlusPlan } from './plus';
+import { watchUntil, withTimeout } from './purchase-watch';
 import { useStore } from './store';
 import { trialEndsAt } from './trial';
 
 const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId) && p.purchaseState !== 'pending');
 
-/** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確認できない・15秒たっても返事がなければ null */
-async function fetchActive(): Promise<Purchase[] | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    const timeout = new Promise<null>((r) => {
-      timer = setTimeout(() => r(null), 15_000);
-    });
-    const list = await Promise.race([getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }), timeout]);
-    return list === null ? null : (list ?? []);
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
+/** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確かめられない・時間内に返事がなければ null */
+async function fetchActive(timeoutMs = 15_000): Promise<Purchase[] | null> {
+  const list = await withTimeout(getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }), timeoutMs);
+  return list === null ? null : (list ?? []);
 }
 
-async function fetchOwned(): Promise<boolean | null> {
-  const list = await fetchActive();
+/** Plus を持っているか。確かめられなければ null */
+async function fetchOwned(timeoutMs?: number): Promise<boolean | null> {
+  const list = await fetchActive(timeoutMs);
   return list ? owns(list) : null;
 }
+
+const UNCHECKED = 'Apple の購入記録を確かめられませんでした。通信できる場所で、もう一度お試しください。';
 
 /**
  * 起動時と、アプリに戻ったときに購入履歴を確認する。
@@ -102,33 +96,36 @@ export function usePlusShop(): PlusShop {
     setBusy(false);
   };
 
-  /** 購入の直後や「すでに購入済み」のときに、Apple の記録から Plus を有効にする */
-  const confirm = async (okMessage: string, ngMessage: string | null) => {
+  /** 「購入を復元」や「すでに購入済み」のときに、Apple の記録から Plus を有効にする */
+  const confirm = async (okMessage: string, notFoundMessage: string) => {
     const v = await fetchOwned();
     if (v) {
       setPlus(true);
       setMessage(okMessage);
-    } else if (ngMessage) setMessage(ngMessage);
+    } else {
+      // 見つからなかったのか、確かめられなかったのかを分けて伝える
+      setMessage(v === false ? notFoundMessage : UNCHECKED);
+    }
     done();
   };
 
   /**
    * 購入の結果が届かなかったときの保険：結果が届くまで、5秒おきに Apple の記録を見る。
-   * 「処理中」は、結果が届くか Plus を確認できるまで出したままにする（2分たったらやめる）
+   * 「処理中」は、結果が届くか Plus を確認できるまで出したままにする（始めてから2分でやめる）
    */
   const watchPurchase = async () => {
-    for (let i = 0; i < 24 && waiting.current; i++) {
-      await new Promise((r) => setTimeout(r, 5000));
-      if (!waiting.current) return;
-      if (await fetchOwned()) {
-        setPlus(true);
-        setMessage(THANKS);
-        done();
-        return;
-      }
-    }
-    if (waiting.current) {
-      done();
+    const r = await watchUntil({
+      check: async (remainingMs) => !!(await fetchOwned(Math.min(15_000, remainingMs))),
+      stillWaiting: () => waiting.current,
+      intervalMs: 5000,
+      limitMs: 120_000,
+    });
+    if (!waiting.current) return;
+    done();
+    if (r === 'found') {
+      setPlus(true);
+      setMessage(THANKS);
+    } else {
       setMessage('購入の結果をまだ確かめられていません。購入が済んでいれば、少しあとで Plus が使えるようになります。「購入を復元」でも確かめられます。');
     }
   };
@@ -211,10 +208,10 @@ export function usePlusShop(): PlusShop {
     restore: () => {
       setBusy(true);
       setMessage(null);
-      iap
-        .restorePurchases()
-        .catch(() => {})
-        .then(() => confirm('購入履歴を確認しました。Plus が使えます。', '有効な購入や購読が見つかりませんでした。購入した Apple ID でサインインしているか確かめてください。'));
+      // 復元そのものも、通信が止まったら30秒で打ち切って記録の確認に進む
+      withTimeout(iap.restorePurchases(), 30_000).then(() =>
+        confirm('購入履歴を確認しました。Plus が使えます。', '有効な購入や購読が見つかりませんでした。購入した Apple ID でサインインしているか確かめてください。'),
+      );
     },
   };
 }
