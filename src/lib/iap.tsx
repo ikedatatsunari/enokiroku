@@ -10,12 +10,19 @@ import { trialEndsAt } from './trial';
 
 const owns = (list: Purchase[]) => list.some((p) => PLUS_ALL_IDS.includes(p.productId) && p.purchaseState !== 'pending');
 
-/** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確認できなければ null */
+/** Apple に今の権利（買い切り・有効な購読）を問い合わせる。確認できない・15秒たっても返事がなければ null */
 async function fetchActive(): Promise<Purchase[] | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    return (await getAvailablePurchases({ onlyIncludeActiveItemsIOS: true })) ?? [];
+    const timeout = new Promise<null>((r) => {
+      timer = setTimeout(() => r(null), 15_000);
+    });
+    const list = await Promise.race([getAvailablePurchases({ onlyIncludeActiveItemsIOS: true }), timeout]);
+    return list === null ? null : (list ?? []);
   } catch {
     return null;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -120,7 +127,10 @@ export function usePlusShop(): PlusShop {
         return;
       }
     }
-    if (waiting.current) done();
+    if (waiting.current) {
+      done();
+      setMessage('購入の結果をまだ確かめられていません。購入が済んでいれば、少しあとで Plus が使えるようになります。「購入を復元」でも確かめられます。');
+    }
   };
 
   const iap = useIAP({

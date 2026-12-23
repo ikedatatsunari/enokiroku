@@ -29,8 +29,10 @@ export function planNotifications(data: AppData, now: Date): Planned[] {
 
   if (data.settings.monthlyReminder) {
     const months = new Set(data.artworks.map((a) => monthKey(a.date)));
-    for (let i = 0; i < 12; i++) {
-      const at = new Date(now.getFullYear(), now.getMonth() + 1 + i, 1, 19, 0, 0);
+    // 今月1日19時がまだ先（1日の朝に開いた）なら、それも入れる。開くたびに作り直すので、来月からだと消えてしまう
+    for (let i = 0; i <= 12; i++) {
+      const at = new Date(now.getFullYear(), now.getMonth() + i, 1, 19, 0, 0);
+      if (at <= now) continue;
       const key = prevMonthKey(at);
       // 開いたときに「この月の作品はありません」にならないよう、作品がない月は知らせない
       if (!months.has(key)) continue;

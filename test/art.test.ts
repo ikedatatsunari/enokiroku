@@ -114,6 +114,19 @@ test('planNotifications: 作品のない月の「作品まとめ」は予約し�
   assert.deepEqual(monthly([art('c1', '2026-12-03')]), ['2026年12月の作品まとめができました']);
 });
 
+test('planNotifications: 1日の朝に開いても、その日19時の「先月の作品まとめ」は消えない', () => {
+  const settings = { ...EMPTY_FOR_TEST.settings, monthlyReminder: true, onThisDayReminder: false };
+  const data = { ...EMPTY_FOR_TEST, artworks: [art('c1', '2026-12-20')], settings };
+  const nye = planNotifications(data, new Date(2026, 11, 31, 23));
+  const morning = planNotifications(data, new Date(2027, 0, 1, 8));
+  for (const p of [nye, morning]) {
+    assert.equal(p.length, 1);
+    assert.equal(p[0].title, '2026年12月の作品まとめができました');
+    assert.deepEqual(p[0].at, new Date(2027, 0, 1, 19, 0, 0));
+  }
+  assert.equal(planNotifications(data, new Date(2027, 0, 1, 20)).length, 0);
+});
+
 import { pickForSummary } from '../src/lib/art.ts';
 
 test('pickForSummary keeps favorites and spreads the rest', () => {
