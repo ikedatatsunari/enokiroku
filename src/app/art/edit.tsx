@@ -1,15 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, ScrollView, View } from 'react-native';
 
 import { ArtForm, type ArtDraft } from '@/components/art-form';
 import { ChildFilter } from '@/components/child-picker';
 import { Button, Card, Label } from '@/components/ui';
 import { VoiceRecorder, type Voice } from '@/components/voice';
 import { ageLabel } from '@/lib/dates';
-import { deleteFileQuietly, storeVoice } from '@/lib/photos';
+import { deleteFileQuietly, deleteTempQuietly, storeVoice } from '@/lib/photos';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
+import { applyVoiceChange } from '@/lib/voice-file';
 
 export default function ArtEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -25,20 +26,29 @@ export default function ArtEdit() {
   });
   const [voice, setVoice] = useState<Voice | undefined>(art?.voiceUri ? { uri: art.voiceUri, sec: art.voiceSec ?? 0 } : undefined);
   const child = data.children.find((c) => c.id === childId);
+  // 保存せずに閉じたら、録っただけの声（一時ファイル）を片づける
+  const voiceRef = useRef(voice);
+  useEffect(() => {
+    voiceRef.current = voice;
+  }, [voice]);
+  useEffect(
+    () => () => {
+      if (voiceRef.current?.temp) deleteTempQuietly(voiceRef.current.uri);
+    },
+    [],
+  );
   if (!art) return null;
 
   const save = () => {
-    let voiceUri = art.voiceUri;
-    let voiceSec = art.voiceSec;
-    if (voice?.temp) {
-      deleteFileQuietly(art.voiceUri);
-      voiceUri = storeVoice(art.id, voice.uri);
-      voiceSec = voice.sec;
-    } else if (!voice && art.voiceUri) {
-      deleteFileQuietly(art.voiceUri);
-      voiceUri = undefined;
-      voiceSec = undefined;
+    // 新しい声を保存してから古い声を消す（保存に失敗しても古い声は残る）
+    let changed: { voiceUri?: string; voiceSec?: number };
+    try {
+      changed = applyVoiceChange(art, voice, { store: (tmp) => storeVoice(art.id, tmp), remove: deleteFileQuietly });
+    } catch (e) {
+      Alert.alert('声を保存できませんでした', `前の声はそのまま残っています。${e instanceof Error ? e.message : ''}`);
+      return;
     }
+    const { voiceUri, voiceSec } = changed;
     saveArtworks([
       {
         ...art,

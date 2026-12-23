@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/icon';
+import { deleteTempQuietly } from '@/lib/photos';
 import { F, T } from '@/lib/theme';
 
 export type Voice = { uri: string; sec: number; temp?: boolean };
@@ -69,7 +70,14 @@ export function VoiceRecorder({ value, onChange }: { value?: Voice; onChange: (v
     return (
       <View style={[box, { backgroundColor: '#FFF' }]}>
         <VoicePlayer uri={value.uri} sec={value.sec} />
-        <Pressable accessibilityRole="button" onPress={() => onChange(undefined)} hitSlop={8}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => {
+            // 保存前の録音（一時ファイル）なら消す。保存済みの声は、編集を保存するときに扱う
+            if (value.temp) deleteTempQuietly(value.uri);
+            onChange(undefined);
+          }}
+          hitSlop={8}>
           <Text style={{ color: T.sub, fontWeight: '700' }}>録り直す</Text>
         </Pressable>
       </View>
