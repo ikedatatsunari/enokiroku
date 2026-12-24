@@ -2,6 +2,11 @@
 
 export type VoiceDraft = { uri: string; sec: number; temp?: boolean };
 
+/** 保存済みの声を、録音欄に出す形にする（声がなければ undefined） */
+export function savedVoice(art: { voiceUri?: string; voiceSec?: number }): VoiceDraft | undefined {
+  return art.voiceUri ? { uri: art.voiceUri, sec: art.voiceSec ?? 0 } : undefined;
+}
+
 /** 保存すると、保存済みの声が消えるか（「録り直す」を押して録音しなかったとき） */
 export function removesSavedVoice(old: { voiceUri?: string }, next: VoiceDraft | undefined): boolean {
   return !!old.voiceUri && !next;

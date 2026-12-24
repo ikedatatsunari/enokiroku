@@ -10,7 +10,7 @@ import { ageLabel } from '@/lib/dates';
 import { deleteFileQuietly, deleteTempQuietly, storeVoice } from '@/lib/photos';
 import { useStore } from '@/lib/store';
 import { T } from '@/lib/theme';
-import { applyVoiceChange, removesSavedVoice } from '@/lib/voice-file';
+import { applyVoiceChange, removesSavedVoice, savedVoice } from '@/lib/voice-file';
 
 export default function ArtEdit() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -24,7 +24,7 @@ export default function ArtEdit() {
     note: art?.note ?? '',
     kind: art?.kind ?? 'drawing',
   });
-  const [voice, setVoice] = useState<Voice | undefined>(art?.voiceUri ? { uri: art.voiceUri, sec: art.voiceSec ?? 0 } : undefined);
+  const [voice, setVoice] = useState<Voice | undefined>(art ? savedVoice(art) : undefined);
   const child = data.children.find((c) => c.id === childId);
   // 保存せずに閉じたら、録っただけの声（一時ファイル）を片づける
   const voiceRef = useRef(voice);
@@ -43,7 +43,8 @@ export default function ArtEdit() {
     // 録り直しを押したまま録音していなければ、声のメモを消してよいか先に確かめる
     if (removesSavedVoice(art, voice)) {
       Alert.alert('声のメモを消しますか？', '録り直しの録音がないまま保存すると、前の声のメモは消えます。', [
-        { text: 'キャンセル', style: 'cancel' },
+        // キャンセルなら前の声を録音欄に戻す（次に保存しても同じ確認が出ないように）
+        { text: 'キャンセル', style: 'cancel', onPress: () => setVoice(savedVoice(art)) },
         { text: '消して保存', style: 'destructive', onPress: commit },
       ]);
       return;
