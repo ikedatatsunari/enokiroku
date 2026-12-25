@@ -56,6 +56,10 @@ jobs:
         # 古い libwebp（2023年の WebP の脆弱性あり）が入っていたら、ここで失敗にして ipa を出さない
         run: node scripts/check-libwebp.mjs "$RUNNER_TEMP/Podfile.lock"
 
+      - name: Check libwebp inside the app
+        # Podfile.lock が新しくても、作り置きの部品が古い libwebp を持ち込むことがある（12月25日の run3 で実際に起きた）
+        run: NM="$(xcrun -f nm)" OBJDUMP="$(xcrun -f objdump)" node scripts/check-ipa-webp.mjs "$RUNNER_TEMP/app.ipa"
+
       - name: Put the ipa in a draft release
         env:
           GH_TOKEN: ${{ github.token }}
